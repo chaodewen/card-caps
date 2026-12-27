@@ -121,6 +121,13 @@
       line-height: 1.3;
       margin-bottom: 5px;
     }
+    .flow-row2 .flow-pill {
+      color: #1d4ed8;
+      background: #ffffff;
+      border: 1px solid #93c5fd;
+      padding: 1px 8px;
+      font-size: 10px;
+    }
     .flow-main { font-size: 12px; font-weight: 800; color: #0f172a; line-height: 1.2; white-space: nowrap; }
     .flow-sub { font-size: 9.5px; color: #475569; margin-top: 2px; line-height: 1.2; white-space: nowrap; }
     .flow-split {
@@ -164,6 +171,9 @@
     .b-rem.over { color: var(--red); }
     .b-rem.todo { color: var(--blue); }
     .b-sub { display: flex; align-items: center; justify-content: space-between; font-size: 11.5px; color: var(--muted); margin-top: 2px; gap: 8px; }
+    .b-bar-row { display: flex; align-items: center; gap: 8px; margin-top: 5px; }
+    .b-bar-row .bar { flex: 1; margin-top: 0; }
+    .b-amt { font-size: 11px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
     .bar { height: 6px; background: #eef2f7; border-radius: 999px; overflow: hidden; margin-top: 5px; }
     .bar-fill { height: 100%; border-radius: 999px; transition: width .25s ease; }
     .bar-fill.ok { background: var(--green); }
@@ -171,6 +181,24 @@
     .bar-fill.over { background: var(--red); }
     .bar-fill.todo { background: var(--blue); }
     .bar-fill.inf { width: 100%; background: linear-gradient(90deg, #059669 0%, #34d399 65%, rgba(52,211,153,.14) 100%); }
+    .rule-box { margin-top: 7px; padding: 6px 9px; border-radius: 9px; font-size: 11.5px; line-height: 1.42; }
+    .rule-box.white { background: #f0fdf4; border: 1px solid #bbf7d0; border-left: 3px solid #10b981; color: #14532d; }
+    .rule-box.black { background: #fff1f2; border: 1px solid #fecdd3; border-left: 3px solid #f43f5e; color: #881337; }
+    .rule-hd { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; margin-bottom: 4px; }
+    .rule-badge { display: inline-flex; align-items: center; gap: 2px; font-size: 10px; font-weight: 800; padding: 1px 6px; border-radius: 999px; color: #ffffff; letter-spacing: 0.01em; white-space: nowrap; }
+    .rule-box.white .rule-badge { background: #059669; }
+    .rule-box.black .rule-badge { background: #e11d48; }
+    .rule-note { font-size: 11px; font-weight: 600; opacity: .88; }
+    .rule-ul { list-style: none; margin: 0; padding: 0; }
+    .rule-ul li { position: relative; padding-left: 13px; margin-top: 2px; }
+    .rule-ul li:first-child { margin-top: 0; }
+    .rule-box.white .rule-ul li::before { content: "•"; position: absolute; left: 2px; top: 0; color: #059669; font-weight: 900; }
+    .rule-box.black .rule-ul li::before { content: "✕"; position: absolute; left: 1px; top: 0.5px; color: #e11d48; font-size: 9.5px; font-weight: 800; }
+    .card.card-muted .bar-fill.inf { background: linear-gradient(90deg, #94a3b8 0%, #cbd5e1 65%, rgba(203,213,225,.18) 100%); }
+    .card.card-muted .b-rem { color: #64748b; }
+    .card.card-muted .rule-box.black { background: #f8fafc; border-color: #e2e8f0; border-left-color: #94a3b8; color: #64748b; }
+    .card.card-muted .rule-box.black .rule-badge { background: #64748b; }
+    .card.card-muted .rule-box.black .rule-ul li::before { color: #64748b; }
     .tx-drawer { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--line); display: none; }
     .tx-drawer.open { display: block; }
     .tx-empty { font-size: 12px; color: var(--muted); text-align: center; padding: 6px 0; }
@@ -307,7 +335,7 @@
   <div class="toast" id="toast"></div>
 
   <script>
-    const APP_VER = '20261227-v24';
+    const APP_VER = '20261227-v25';
     const CARD_MPD = {
       ld_uob_krisflyer_4064: '2.4 mpd',
       cdw_uob_ladys_5928: '4 mpd',
@@ -513,6 +541,31 @@
       renderFooter();
     }
 
+    function renderRuleBlock(hint) {
+      const s = String(hint || '').trim();
+      if (!s) return '';
+      if (s.startsWith('W|') || s.startsWith('B|')) {
+        const isWhite = s.startsWith('W|');
+        const parts = s.slice(2).split('|').filter(Boolean);
+        const note = parts.shift() || '';
+        let h = '<div class="rule-box ' + (isWhite ? 'white' : 'black') + '">';
+        h += '<div class="rule-hd"><span class="rule-badge">' + (isWhite ? '✓ 白名单 · 仅限' : '✕ 黑名单 · 排除') + '</span>';
+        if (note) h += '<span class="rule-note">' + esc(note) + '</span>';
+        h += '</div>';
+        if (parts.length) {
+          h += '<ul class="rule-ul">';
+          parts.forEach(item => { h += '<li>' + esc(item) + '</li>'; });
+          h += '</ul>';
+        }
+        h += '</div>';
+        return h;
+      }
+      if (s.startsWith('N|')) {
+        return '<div class="b-sub"><span>' + esc(s.slice(2)) + '</span></div>';
+      }
+      return '<div class="b-sub"><span>' + esc(s) + '</span></div>';
+    }
+
     function renderCards() {
       const root = document.getElementById('cards-root');
       let html = '';
@@ -526,11 +579,11 @@
         html += '<div>' + stale + '<span class="chev">' + (isOpen ? '▴' : '▾') + '</span></div></div>';
         (c.buckets || []).forEach(b => {
           if (b.is_uncapped) {
-            const usedTag = b.used_sgd > 0 ? '<span style="white-space:nowrap">本月 S$' + fmt(b.used_sgd) + '</span>' : '';
+            const usedTag = b.used_sgd > 0 ? '<span class="b-amt">本月 S$' + fmt(b.used_sgd) + '</span>' : '';
             html += '<div class="bucket">';
             html += '<div class="b-row"><div><span class="b-label">' + esc(b.bucket_label) + '</span></div><div class="b-rem ok">无上限</div></div>';
-            html += '<div class="b-sub"><span>' + esc(b.usage_hint) + '</span>' + usedTag + '</div>';
-            html += '<div class="bar"><div class="bar-fill inf"></div></div></div>';
+            html += '<div class="b-bar-row"><div class="bar"><div class="bar-fill inf"></div></div>' + usedTag + '</div>';
+            html += renderRuleBlock(b.usage_hint) + '</div>';
             return;
           }
           if (b.is_threshold && b.remaining_sgd <= 0) {
@@ -545,8 +598,8 @@
           const cycTag = b.cycle_label ? '<span class="b-cycle">' + esc(b.cycle_label) + '</span>' : '';
           html += '<div class="bucket ' + (b.is_threshold ? 'threshold' : '') + '">';
           html += '<div class="b-row"><div><span class="b-label">' + esc(b.bucket_label) + '</span>' + cycTag + '</div><div class="b-rem ' + cls + '">' + remText + '</div></div>';
-          html += '<div class="b-sub"><span>' + esc(b.usage_hint) + '</span><span style="white-space:nowrap">S$' + fmt(b.used_sgd) + ' / ' + fmt(b.cap_sgd) + '</span></div>';
-          html += '<div class="bar"><div class="bar-fill ' + cls + '" style="width:' + b.pct + '%"></div></div></div>';
+          html += '<div class="b-bar-row"><div class="bar"><div class="bar-fill ' + cls + '" style="width:' + b.pct + '%"></div></div><span class="b-amt">S$' + fmt(b.used_sgd) + ' / ' + fmt(b.cap_sgd) + '</span></div>';
+          html += renderRuleBlock(b.usage_hint) + '</div>';
         });
         html += '<div class="tx-drawer ' + (isOpen ? 'open' : '') + '">';
         if (!c.txs || !c.txs.length) {
@@ -580,8 +633,9 @@
         html += '<div class="card-head">';
         html += '<div class="card-name"><span class="rank">' + (startNum + i) + '</span><span class="tag-owner ' + esc(u.owner) + '">' + (u.owner === 'ld' ? 'LD' : 'CDW') + '</span>' + esc(shortName) + mpdTag + '</div>';
         html += '<div>' + (isPendingCard ? '<span class="tag-pending">待申请</span>' : '') + '</div></div>';
-        html += '<div class="bucket"><div class="b-row"><span class="b-label">' + esc(u.bucket_label) + '</span></div>';
-        html += '<div class="b-sub"><span>' + esc(u.usage_hint) + '</span></div></div>';
+        html += '<div class="bucket"><div class="b-row"><span class="b-label">' + esc(u.bucket_label) + '</span><span class="b-rem ok">无上限</span></div>';
+        html += '<div class="b-bar-row"><div class="bar"><div class="bar-fill inf"></div></div></div>';
+        html += renderRuleBlock(u.usage_hint) + '</div>';
         html += '</div>';
       });
       root.innerHTML = html;
