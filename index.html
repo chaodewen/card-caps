@@ -29,6 +29,7 @@
       --blue-bg: #eff6ff;
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html { background: var(--bg); }
     body {
       margin: 0;
       background: var(--bg);
@@ -36,10 +37,14 @@
       font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Helvetica Neue", sans-serif;
       font-size: 14px;
       line-height: 1.4;
-      padding-top: env(safe-area-inset-top);
-      padding-bottom: env(safe-area-inset-bottom);
+      padding-top: calc(env(safe-area-inset-top, 0px) + 8px);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
     }
-    .wrap { max-width: 480px; margin: 0 auto; padding: 12px 12px 28px; }
+    @media (display-mode: standalone) {
+      body { padding-top: calc(env(safe-area-inset-top, 20px) + 22px); }
+    }
+    html.ios-pwa body { padding-top: calc(env(safe-area-inset-top, 20px) + 22px); }
+    .wrap { max-width: 480px; margin: 0 auto; padding: 14px 12px 32px; }
     .top { display: flex; align-items: center; justify-content: space-between; padding: 4px 2px 10px; }
     .title { font-size: 18px; font-weight: 700; letter-spacing: -0.01em; display: flex; align-items: center; gap: 7px; }
     .app-mini-icon { width: 24px; height: 24px; border-radius: 6px; object-fit: cover; }
@@ -47,8 +52,8 @@
     .meta { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
     .btn-icon { border: 1px solid var(--line); background: #fff; color: var(--ink); border-radius: 8px; padding: 4px 9px; font-size: 12px; font-weight: 600; cursor: pointer; }
     .btn-icon:disabled { opacity: .5; }
-    .hint-bar { background: #eef2ff; color: #312e81; border-radius: 12px; padding: 9px 12px; margin-bottom: 10px; font-size: 12.5px; line-height: 1.55; }
-    .hint-list { margin: 0; padding-left: 16px; }
+    .hint-bar { background: #eef2ff; color: #312e81; border-radius: 12px; padding: 8px 10px; margin-bottom: 10px; font-size: 12px; line-height: 1.5; }
+    .hint-list { margin: 0; padding-left: 14px; }
     .hint-list li { margin: 2px 0; }
     .hint-list strong { color: #1e1b4b; font-weight: 700; }
     .card { background: var(--card); border-radius: 14px; padding: 13px 14px; margin-bottom: 10px; box-shadow: 0 1px 2px rgba(15,23,42,.05); border: 1px solid rgba(226,232,240,.85); }
@@ -128,7 +133,7 @@
       <div class="login-card">
         <img class="login-icon" src="apple-touch-icon.png?v=3" alt="My Finance">
         <h2>My Finance</h2>
-        <p>仅限家庭授权 Google 账号登录查看</p>
+        <p>仅限授权 Google 账号（CDW / LD）登录访问</p>
         <div class="gsi-wrap" id="gsi-btn"></div>
         <div class="login-err" id="login-err"></div>
       </div>
@@ -147,8 +152,8 @@
       </div>
       <div class="hint-bar" id="hdr-hint">
         <ul class="hint-list">
-          <li><strong>外币 / 境外 · 医院</strong> → 直接刷 <strong>⑥ Trust Freedom</strong>（0% 货转）</li>
-          <li><strong>新币消费</strong> → 按 <strong>①→⑥</strong> 从上到下，命中且有余量就刷</li>
+          <li><strong>外币/境外·医院</strong> → <strong>⑥ Trust Freedom</strong>（0%货转）</li>
+          <li><strong>新币消费</strong> → 按 <strong>①→⑥</strong> 顺序，适用且有余量即用</li>
         </ul>
       </div>
       <div id="cards-root"></div>
@@ -324,7 +329,7 @@
         const isOpen = Boolean(OPEN_CARDS[c.account_id]);
         const stale = c.is_stale ? '<span class="tag-stale">数据至 ' + esc((c.live_through || '').slice(5)) + '</span>' : '';
         html += '<div class="card"><div class="card-head" onclick="toggleCard(\'' + esc(c.account_id) + '\')">';
-        html += '<div class="card-name"><span class="rank">' + (idx + 1) + '</span><span class="tag-owner ' + esc(c.owner) + '">' + (c.owner === 'ld' ? '老婆' : '我') + '</span>' + esc(c.card_name.replace(/^(CDW|LD)\s+/, '')) + '</div>';
+        html += '<div class="card-name"><span class="rank">' + (idx + 1) + '</span><span class="tag-owner ' + esc(c.owner) + '">' + (c.owner === 'ld' ? 'LD' : 'CDW') + '</span>' + esc(c.card_name.replace(/^(CDW|LD)\s+/, '')) + '</div>';
         html += '<div>' + stale + '<span class="chev">' + (isOpen ? '▴' : '▾') + '</span></div></div>';
         (c.buckets || []).forEach(b => {
           if (b.is_threshold && b.remaining_sgd <= 0) {
@@ -332,10 +337,10 @@
             return;
           }
           let cls = 'ok', remText = '';
-          if (b.is_threshold) { cls = 'todo'; remText = '还差 S$' + fmt(b.remaining_sgd); }
-          else if (b.remaining_sgd <= 0) { cls = 'over'; remText = '已超 S$' + fmt(Math.abs(b.remaining_sgd)); }
-          else if (b.pct >= 80) { cls = 'warn'; remText = '仅剩 S$' + fmt(b.remaining_sgd); }
-          else { cls = 'ok'; remText = '剩 S$' + fmt(b.remaining_sgd); }
+          if (b.is_threshold) { cls = 'todo'; remText = '距达标 S$' + fmt(b.remaining_sgd); }
+          else if (b.remaining_sgd <= 0) { cls = 'over'; remText = '超额 S$' + fmt(Math.abs(b.remaining_sgd)); }
+          else if (b.pct >= 80) { cls = 'warn'; remText = '余 S$' + fmt(b.remaining_sgd); }
+          else { cls = 'ok'; remText = '余 S$' + fmt(b.remaining_sgd); }
           html += '<div class="bucket ' + (b.is_threshold ? 'threshold' : '') + '">';
           html += '<div class="b-row"><div><span class="b-label">' + esc(b.bucket_label) + '</span><span class="b-cycle">' + esc(b.cycle_label) + '</span></div><div class="b-rem ' + cls + '">' + remText + '</div></div>';
           html += '<div class="b-sub"><span>' + esc(b.usage_hint) + '</span><span style="white-space:nowrap">S$' + fmt(b.used_sgd) + ' / ' + fmt(b.cap_sgd) + '</span></div>';
@@ -374,15 +379,15 @@
       const list = STATE.misused || [];
       const root = document.getElementById('misused-root');
       if (!list.length) {
-        root.innerHTML = '<div class="uncapped" style="margin-top:10px;border-color:#a7f3d0;background:#ecfdf5;color:#065f46">当月暂无刷错记录</div>';
+        root.innerHTML = '<div class="uncapped" style="margin-top:10px;border-color:#a7f3d0;background:#ecfdf5;color:#065f46">当月暂无非最优或超额记录</div>';
         return;
       }
       const shown = SHOW_ALL_MISUSED ? list : list.slice(0, 5);
-      let html = '<div class="misused-box"><div class="misused-head"><div class="misused-title">当月刷错记录（' + list.length + ' 笔）</div><div class="misused-sub">涉及 S$' + fmt(STATE.misused_total_sgd) + '</div></div>';
+      let html = '<div class="misused-box"><div class="misused-head"><div class="misused-title">当月非最优 / 超额记录（' + list.length + ' 笔）</div><div class="misused-sub">涉及 S$' + fmt(STATE.misused_total_sgd) + '</div></div>';
       shown.forEach(m => {
         const shortCard = m.card_name.replace(/^(CDW|LD)\s+/, '');
         html += '<div class="m-row"><div class="m-top"><span>' + esc((m.date || '').slice(5)) + ' · ' + esc(m.merchant) + '</span><span>S$' + fmt(m.amount_sgd) + '</span></div>';
-        html += '<div class="m-why">实刷 ' + (m.owner === 'ld' ? '老婆' : '我') + ' ' + esc(shortCard) + ' · ' + esc(m.reason) + '</div>';
+        html += '<div class="m-why">当前卡：' + (m.owner === 'ld' ? 'LD' : 'CDW') + ' ' + esc(shortCard) + ' · ' + esc(m.reason) + '</div>';
         html += '<div class="m-fix">→ ' + esc(m.suggest) + '</div></div>';
       });
       if (list.length > 5) {
@@ -463,6 +468,7 @@
     }
 
     (function init() {
+      if (window.navigator.standalone) document.documentElement.classList.add('ios-pwa');
       try { SESSION = localStorage.getItem(SESS_KEY); } catch (e) {}
       if (!SESSION) { showLogin(''); return; }
       try {
