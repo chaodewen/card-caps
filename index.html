@@ -198,7 +198,7 @@
   <div class="toast" id="toast"></div>
 
   <script>
-    const APP_VER = '20261227-v6';
+    const APP_VER = '20261227-v7';
     const GOOGLE_CLIENT_ID = '774625864341-e06ujpjep32esrqh79icca5dlua4kdih.apps.googleusercontent.com';
     const API_URL = 'https://script.google.com/macros/s/AKfycbwEth4P1bfqNP3zJ3JP7GIJObEg3cErVHsqiQShOOVXv4v0cxzSCRvSgjW_midIQnYrNw/exec';
     const SESS_KEY = 'my_finance_session_v4';
@@ -452,9 +452,6 @@
         html += '<div>' + (isPendingCard ? '<span class="tag-pending">待申请</span>' : '') + '</div></div>';
         html += '<div class="bucket"><div class="b-row"><span class="b-label">' + esc(u.bucket_label) + '</span></div>';
         html += '<div class="b-sub"><span>' + esc(u.usage_hint) + '</span></div></div>';
-        if (i === list.length - 1) {
-          html += '<div class="bucket threshold"><div class="b-sub"><span>农行精粹白：仅境外返现 ≥3% 活动时启用</span></div></div>';
-        }
         html += '</div>';
       });
       root.innerHTML = html;
