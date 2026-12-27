@@ -199,7 +199,7 @@
   <div class="toast" id="toast"></div>
 
   <script>
-    const APP_VER = '20261227-v10';
+    const APP_VER = '20261227-v11';
     const CARD_MPD = {
       ld_uob_krisflyer_4064: '2.4 mpd',
       cdw_uob_ladys_5928: '4 mpd',
@@ -417,6 +417,13 @@
         html += '<div class="card-name"><span class="rank">' + (idx + 1) + '</span><span class="tag-owner ' + esc(c.owner) + '">' + (c.owner === 'ld' ? 'LD' : 'CDW') + '</span>' + esc(c.card_name.replace(/^(CDW|LD)\s+/, '')) + mpdTag + '</div>';
         html += '<div>' + stale + '<span class="chev">' + (isOpen ? '▴' : '▾') + '</span></div></div>';
         (c.buckets || []).forEach(b => {
+          if (b.is_uncapped) {
+            const usedTag = b.used_sgd > 0 ? '<span style="white-space:nowrap">本月 S$' + fmt(b.used_sgd) + '</span>' : '';
+            html += '<div class="bucket">';
+            html += '<div class="b-row"><div><span class="b-label">' + esc(b.bucket_label) + '</span></div><div class="b-rem ok">无上限</div></div>';
+            html += '<div class="b-sub"><span>' + esc(b.usage_hint) + '</span>' + usedTag + '</div></div>';
+            return;
+          }
           if (b.is_threshold && b.remaining_sgd <= 0) {
             html += '<div class="bucket threshold"><div class="b-row"><span class="b-label" style="font-size:12px;color:var(--muted)">' + esc(b.bucket_label) + '</span><span class="b-rem ok" style="font-size:12.5px">✓ 已达标</span></div></div>';
             return;
