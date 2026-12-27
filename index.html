@@ -528,7 +528,7 @@
   <div class="toast" id="toast"></div>
 
   <script>
-    const APP_VER = '20261227-v33';
+    const APP_VER = '20261227-v34';
     const CARD_MPD = {
       ld_uob_krisflyer_4064: '2.4 mpd',
       cdw_uob_ladys_5928: '4 mpd',
@@ -1071,7 +1071,9 @@
       const sub = document.getElementById('chat-sub');
       if (CHAT.stats) {
         const kb = Math.max(1, Math.round((CHAT.stats.active_bytes || 0) / 1024));
-        sub.textContent = '共 ' + (CHAT.stats.total_messages || 0) + ' 条 · Drive ' + (CHAT.stats.shard_count || 1) + ' 分片 (' + kb + 'KB/2MB)';
+        const maxMb = Math.round((CHAT.stats.max_shard_bytes || (20 * 1024 * 1024)) / 1048576);
+        const usedLabel = kb >= 1024 ? ((kb / 1024).toFixed(1) + 'MB') : (kb + 'KB');
+        sub.textContent = '共 ' + (CHAT.stats.total_messages || 0) + ' 条 · Drive ' + (CHAT.stats.shard_count || 1) + ' 分片 (' + usedLabel + '/' + maxMb + 'MB)';
       } else {
         sub.textContent = '实时规则与额度 · 支持联网查 MCC';
       }
