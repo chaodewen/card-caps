@@ -5,10 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <meta name="apple-mobile-web-app-title" content="刷卡额度">
+  <meta name="apple-mobile-web-app-title" content="My Finance">
   <meta name="theme-color" content="#f5f6f8">
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230f172a'/%3E%3Crect x='10' y='19' width='44' height='26' rx='5' fill='%2310b981'/%3E%3Crect x='10' y='25' width='44' height='5' fill='%23064e3b'/%3E%3Crect x='15' y='35' width='12' height='4' rx='2' fill='%23ecfdf5'/%3E%3C/svg%3E">
-  <title>家庭刷卡额度</title>
+  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=2">
+  <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png?v=2">
+  <link rel="manifest" href="manifest.json?v=2">
+  <title>My Finance</title>
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
   <style>
     :root {
       --bg: #f5f6f8;
@@ -38,9 +41,10 @@
     }
     .wrap { max-width: 480px; margin: 0 auto; padding: 12px 12px 28px; }
     .top { display: flex; align-items: center; justify-content: space-between; padding: 4px 2px 10px; }
-    .title { font-size: 18px; font-weight: 700; letter-spacing: -0.01em; display: flex; align-items: center; gap: 6px; }
+    .title { font-size: 18px; font-weight: 700; letter-spacing: -0.01em; display: flex; align-items: center; gap: 7px; }
+    .app-mini-icon { width: 24px; height: 24px; border-radius: 6px; object-fit: cover; }
     .month { font-size: 12px; font-weight: 600; color: var(--muted); background: #e2e8f0; padding: 2px 7px; border-radius: 999px; }
-    .meta { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
+    .meta { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
     .btn-icon { border: 1px solid var(--line); background: #fff; color: var(--ink); border-radius: 8px; padding: 4px 9px; font-size: 12px; font-weight: 600; cursor: pointer; }
     .btn-icon:disabled { opacity: .5; }
     .hint-bar { background: #eef2ff; color: #3730a3; border-radius: 10px; padding: 8px 11px; margin-bottom: 10px; font-size: 12px; font-weight: 600; line-height: 1.45; }
@@ -83,16 +87,6 @@
     .pill.pending { background: var(--amber-bg); color: var(--amber); border-color: #fde68a; }
     .pill.ai { border-color: #bfdbfe; background: var(--blue-bg); color: var(--blue); }
     .risk { font-size: 10px; color: var(--amber); background: var(--amber-bg); padding: 0 4px; border-radius: 4px; }
-    .pending-box { background: #fffbeb; border: 1px solid #fde68a; border-radius: 14px; padding: 12px 13px; margin-bottom: 10px; }
-    .pending-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
-    .pending-title { font-size: 14px; font-weight: 700; color: #92400e; }
-    .p-item { background: #fff; border-radius: 10px; padding: 10px; margin-top: 8px; border: 1px solid #fef3c7; }
-    .p-top { display: flex; justify-content: space-between; font-weight: 600; font-size: 13px; gap: 8px; }
-    .p-meta { font-size: 11.5px; color: var(--muted); margin-top: 2px; word-break: break-word; }
-    .p-btns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-    .p-btn { border: 1px solid var(--line); background: #f8fafc; color: var(--ink); border-radius: 8px; padding: 5px 10px; font-size: 12px; font-weight: 600; cursor: pointer; }
-    .p-btn:active { background: #e2e8f0; }
-    .p-learn { display: inline-flex; align-items: center; gap: 4px; font-size: 11.5px; color: var(--muted); margin-top: 6px; }
     .uncapped { background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 12px; padding: 10px 13px; margin-top: 4px; font-size: 12.5px; color: #334155; }
     .uncapped strong { color: var(--ink); }
     .uncapped .sub { font-size: 11.5px; color: var(--muted); margin-top: 4px; padding-left: 25px; }
@@ -106,11 +100,18 @@
     .m-why { font-size: 11.5px; color: #991b1b; margin-top: 2px; }
     .m-fix { font-size: 11.5px; color: #059669; margin-top: 1px; font-weight: 600; }
     .m-more { width: 100%; margin-top: 6px; padding: 6px; border: 1px dashed #fca5a5; background: #fef2f2; color: #b91c1c; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer; }
-    .setup-box { background: #fff; border-radius: 14px; padding: 18px; border: 1px solid var(--line); margin-top: 24px; }
-    .setup-box h3 { margin: 0 0 8px; font-size: 16px; }
-    .setup-box p { margin: 0 0 12px; font-size: 12.5px; color: var(--muted); }
-    .setup-box input { width: 100%; padding: 9px 10px; border: 1px solid var(--line); border-radius: 8px; font-size: 13px; margin-bottom: 10px; }
-    .setup-box button { width: 100%; padding: 10px; border: 0; border-radius: 8px; background: #0f172a; color: #fff; font-weight: 600; font-size: 14px; cursor: pointer; }
+    .foot-note { margin-top: 10px; text-align: center; font-size: 11.5px; color: var(--muted); display: flex; align-items: center; justify-content: center; gap: 10px; }
+    .foot-link { background: none; border: none; color: var(--blue); font-size: 11.5px; font-weight: 600; cursor: pointer; padding: 0; }
+    .login-card { background: #fff; border-radius: 20px; padding: 30px 22px; margin-top: 48px; text-align: center; box-shadow: 0 4px 20px rgba(15,23,42,.06); border: 1px solid var(--line); }
+    .login-icon { width: 88px; height: 88px; border-radius: 22px; object-fit: cover; box-shadow: 0 6px 18px rgba(15,23,42,.12); margin-bottom: 14px; }
+    .login-card h2 { margin: 0 0 6px; font-size: 21px; font-weight: 800; }
+    .login-card p { margin: 0 0 22px; font-size: 13px; color: var(--muted); }
+    .gsi-wrap { display: flex; justify-content: center; min-height: 44px; }
+    .login-err { margin-top: 14px; font-size: 12.5px; color: var(--red); min-height: 18px; }
+    .p-meta { font-size: 11.5px; color: var(--muted); margin-top: 2px; word-break: break-word; }
+    .p-btns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .p-btn { border: 1px solid var(--line); background: #f8fafc; color: var(--ink); border-radius: 8px; padding: 5px 10px; font-size: 12px; font-weight: 600; cursor: pointer; }
+    .p-learn { display: inline-flex; align-items: center; gap: 4px; font-size: 11.5px; color: var(--muted); margin-top: 8px; }
     .modal-bg { position: fixed; inset: 0; background: rgba(15,23,42,.4); display: none; align-items: flex-end; justify-content: center; z-index: 50; }
     .modal-bg.open { display: flex; }
     .modal { background: #fff; width: 100%; max-width: 480px; border-radius: 16px 16px 0 0; padding: 16px 16px 26px; }
@@ -120,20 +121,32 @@
 </head>
 <body>
   <div class="wrap">
-    <div class="top">
-      <div class="title">家庭刷卡额度 <span class="month" id="hdr-month"></span></div>
-      <div class="meta">
-        <span id="hdr-updated"></span>
-        <button class="btn-icon" id="btn-refresh" onclick="doRefresh(true)">刷新</button>
+    <div id="login-root" style="display:none">
+      <div class="login-card">
+        <img class="login-icon" src="apple-touch-icon.png?v=2" alt="My Finance">
+        <h2>My Finance</h2>
+        <p>仅限家庭授权 Google 账号登录查看</p>
+        <div class="gsi-wrap" id="gsi-btn"></div>
+        <div class="login-err" id="login-err"></div>
       </div>
     </div>
-    <div id="setup-root"></div>
+
     <div id="app-root" style="display:none">
+      <div class="top">
+        <div class="title">
+          <img class="app-mini-icon" src="apple-touch-icon.png?v=2" alt="">
+          My Finance <span class="month" id="hdr-month"></span>
+        </div>
+        <div class="meta">
+          <span id="hdr-updated"></span>
+          <button class="btn-icon" id="btn-refresh" onclick="doRefresh(true)">刷新</button>
+        </div>
+      </div>
       <div class="hint-bar" id="hdr-hint"></div>
-      <div id="pending-root"></div>
       <div id="cards-root"></div>
       <div id="uncapped-root"></div>
       <div id="misused-root"></div>
+      <div class="foot-note" id="foot-root"></div>
     </div>
   </div>
 
@@ -148,9 +161,12 @@
   <div class="toast" id="toast"></div>
 
   <script>
-    const CFG_KEY = 'card_caps_cfg_v1';
-    const DATA_KEY = 'card_caps_data_v1';
-    let CFG = null;
+    const GOOGLE_CLIENT_ID = '774625864341-e06ujpjep32esrqh79icca5dlua4kdih.apps.googleusercontent.com';
+    const API_URL = 'https://script.google.com/macros/s/AKfycbwEth4P1bfqNP3zJ3JP7GIJObEg3cErVHsqiQShOOVXv4v0cxzSCRvSgjW_midIQnYrNw/exec';
+    const SESS_KEY = 'my_finance_session_v4';
+    const DATA_KEY = 'my_finance_cache_v4';
+
+    let SESSION = null;
     let STATE = null;
     const OPEN_CARDS = {};
     let SHOW_ALL_MISUSED = false;
@@ -173,119 +189,125 @@
       t._tm = setTimeout(() => { t.style.display = 'none'; }, 2200);
     }
 
-    function parseConfig() {
-      const hash = (location.hash || '').replace(/^#/, '');
-      if (hash) {
-        const p = new URLSearchParams(hash);
-        const api = (p.get('api') || '').trim();
-        const k = (p.get('k') || '').trim();
-        if (api && k) {
-          const cfg = { api, k };
-          try { localStorage.setItem(CFG_KEY, JSON.stringify(cfg)); } catch (e) {}
-          return cfg;
-        }
-      }
-      try {
-        const saved = localStorage.getItem(CFG_KEY);
-        if (saved) return JSON.parse(saved);
-      } catch (e) {}
-      return null;
-    }
-
-    function apiBaseUrl() {
-      if (!CFG) return '';
-      if (/^https?:\/\//i.test(CFG.api)) return CFG.api;
-      return 'https://script.google.com/macros/s/' + encodeURIComponent(CFG.api) + '/exec';
-    }
-
-    function saveManualConfig() {
-      const api = (document.getElementById('in-api').value || '').trim();
-      const k = (document.getElementById('in-key').value || '').trim();
-      if (!api || !k) { showToast('请填写完整参数'); return; }
-      CFG = { api, k };
-      try { localStorage.setItem(CFG_KEY, JSON.stringify(CFG)); } catch (e) {}
-      document.getElementById('setup-root').innerHTML = '';
-      doRefresh(false);
-    }
-
-    function showSetup() {
+    function showLogin(errMsg) {
       document.getElementById('app-root').style.display = 'none';
-      document.getElementById('setup-root').innerHTML =
-        '<div class="setup-box">' +
-        '<h3>需要专属访问链接</h3>' +
-        '<p>本页面不含任何个人数据。请使用家庭专属链接打开，或在下方填入配置（仅保存在本机浏览器）。</p>' +
-        '<input id="in-api" placeholder="Deployment ID 或完整 Web App URL">' +
-        '<input id="in-key" placeholder="访问密钥 (k)" type="password">' +
-        '<button onclick="saveManualConfig()">保存并进入</button>' +
-        '</div>';
+      document.getElementById('login-root').style.display = 'block';
+      document.getElementById('login-err').textContent = errMsg || '';
+      mountGoogleSignIn();
+    }
+
+    function logout() {
+      SESSION = null;
+      STATE = null;
+      try { localStorage.removeItem(SESS_KEY); localStorage.removeItem(DATA_KEY); } catch (e) {}
+      showLogin('');
+    }
+
+    function mountGoogleSignIn() {
+      const box = document.getElementById('gsi-btn');
+      if (!window.google || !window.google.accounts || !window.google.accounts.id) {
+        setTimeout(mountGoogleSignIn, 200);
+        return;
+      }
+      box.innerHTML = '';
+      window.google.accounts.id.initialize({
+        client_id: GOOGLE_CLIENT_ID,
+        callback: onGoogleCredential,
+        auto_select: false,
+      });
+      window.google.accounts.id.renderButton(box, {
+        theme: 'outline',
+        size: 'large',
+        shape: 'pill',
+        text: 'signin_with',
+        width: 260,
+      });
+    }
+
+    async function onGoogleCredential(resp) {
+      const errEl = document.getElementById('login-err');
+      errEl.textContent = '验证 Google 账号中...';
+      errEl.style.color = '#64748b';
+      try {
+        const res = await fetch(API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'google_login', id_token: resp.credential }),
+          redirect: 'follow',
+        });
+        const json = await res.json();
+        if (!json.ok || !json.session) {
+          errEl.style.color = '#dc2626';
+          errEl.textContent = json.error || '该账号未获授权';
+          return;
+        }
+        SESSION = json.session;
+        STATE = json.data;
+        try {
+          localStorage.setItem(SESS_KEY, SESSION);
+          localStorage.setItem(DATA_KEY, JSON.stringify(STATE));
+        } catch (e) {}
+        render();
+        showToast('登录成功');
+      } catch (e) {
+        errEl.style.color = '#dc2626';
+        errEl.textContent = '验证失败，请稍后重试';
+      }
     }
 
     async function doRefresh(force) {
-      if (!CFG) { showSetup(); return; }
+      if (!SESSION) { showLogin(''); return; }
       const btn = document.getElementById('btn-refresh');
-      btn.disabled = true;
-      btn.textContent = '...';
+      if (btn) { btn.disabled = true; btn.textContent = '...'; }
       try {
-        const url = apiBaseUrl() + '?k=' + encodeURIComponent(CFG.k) + '&format=json' + (force ? '&refresh=1' : '');
+        const url = API_URL + '?s=' + encodeURIComponent(SESSION) + '&format=json' + (force ? '&refresh=1' : '');
         const resp = await fetch(url, { method: 'GET', redirect: 'follow' });
-        const text = await resp.text();
-        let data;
-        try { data = JSON.parse(text); } catch (e) { throw new Error('密钥无效或服务未授权'); }
-        if (data.error) throw new Error(data.error);
+        const data = await resp.json();
+        if (data.error === 'unauthorized' || data.ok === false) {
+          logout();
+          showLogin('登录已过期，请重新用 Google 登录');
+          return;
+        }
         STATE = data;
         try { localStorage.setItem(DATA_KEY, JSON.stringify(data)); } catch (e) {}
         render();
         if (force) showToast('已刷新');
       } catch (err) {
-        showToast('同步失败: ' + err.message);
+        if (!STATE) showLogin('无法连接服务，请重试');
+        else showToast('同步失败，当前显示本地缓存');
       } finally {
-        btn.disabled = false;
-        btn.textContent = '刷新';
+        if (btn) { btn.disabled = false; btn.textContent = '刷新'; }
       }
     }
 
     async function postAction(bodyObj) {
-      const resp = await fetch(apiBaseUrl(), {
+      const resp = await fetch(API_URL, {
         method: 'POST',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify(Object.assign({ k: CFG.k }, bodyObj)),
+        body: JSON.stringify(Object.assign({ s: SESSION }, bodyObj)),
         redirect: 'follow',
       });
       const res = await resp.json();
+      if (res.error === 'unauthorized') {
+        logout();
+        showLogin('登录已过期，请重新登录');
+        throw new Error('登录已过期');
+      }
       if (!res.ok) throw new Error(res.error || '操作失败');
       return res;
     }
 
     function render() {
       if (!STATE) return;
-      document.getElementById('setup-root').innerHTML = '';
+      document.getElementById('login-root').style.display = 'none';
       document.getElementById('app-root').style.display = 'block';
       document.getElementById('hdr-month').textContent = STATE.month || '';
       document.getElementById('hdr-updated').textContent = '更新 ' + (STATE.updated_at || '');
-      document.getElementById('hdr-hint').textContent = STATE.waterfall_hint || '从上到下找卡，命中且有余量就刷';
-      renderPending();
+      document.getElementById('hdr-hint').textContent = STATE.waterfall_hint || '外币/境外 · 医院 → 刷 ⑥ Trust；新币按 ①→⑥ 从上到下，命中且有余量就刷';
       renderCards();
       renderUncapped();
       renderMisused();
-    }
-
-    function renderPending() {
-      const root = document.getElementById('pending-root');
-      const list = STATE.pending || [];
-      if (!list.length) { root.innerHTML = ''; return; }
-      const aiBtn = STATE.gemini_configured ? '<button class="btn-icon" id="btn-ai" onclick="runGemini()">AI 识别</button>' : '';
-      let html = '<div class="pending-box"><div class="pending-head"><div class="pending-title">待确认消费（' + list.length + ' 笔）</div>' + aiBtn + '</div>';
-      list.forEach((tx, idx) => {
-        const card = (STATE.cards || []).find(c => c.account_id === tx.account_id);
-        const opts = (card && card.options) || [];
-        html += '<div class="p-item"><div class="p-top"><span>' + esc(tx.merchant) + '</span><span>S$' + fmt(tx.amount_sgd) + '</span></div>';
-        html += '<div class="p-meta">' + esc(tx.trans_date.slice(5)) + ' · ' + esc(tx.card_name) + (tx.source_tier === 'email_realtime_raw' ? ' · ' + esc((tx.desc_short || '').slice(0, 90)) : '') + '</div>';
-        html += '<div class="p-btns">';
-        opts.forEach(o => { html += '<button class="p-btn" onclick="pickPending(' + idx + ',\'' + esc(o.key) + '\')">' + esc(o.label) + '</button>'; });
-        html += '</div><label class="p-learn"><input type="checkbox" id="pl-' + idx + '" ' + (tx.source_tier === 'email_realtime_raw' ? '' : 'checked') + '> 记住该商户</label></div>';
-      });
-      html += '</div>';
-      root.innerHTML = html;
+      renderFooter();
     }
 
     function renderCards() {
@@ -363,14 +385,17 @@
       root.innerHTML = html;
     }
 
-    function toggleCard(id) { OPEN_CARDS[id] = !OPEN_CARDS[id]; renderCards(); }
-
-    function pickPending(idx, bucketKey) {
-      const tx = STATE.pending[idx];
-      if (!tx) return;
-      const cb = document.getElementById('pl-' + idx);
-      submitClassify(tx, bucketKey, cb ? cb.checked : false);
+    function renderFooter() {
+      const pendingCount = (STATE.pending || []).length;
+      const parts = [];
+      if (pendingCount > 0 && STATE.gemini_configured) {
+        parts.push('<span>后台待 AI 归类 ' + pendingCount + ' 笔</span><button class="foot-link" id="btn-ai" onclick="runGemini()">立即归类</button>');
+      }
+      parts.push('<button class="foot-link" style="color:var(--muted)" onclick="logout()">退出登录</button>');
+      document.getElementById('foot-root').innerHTML = parts.join('<span>·</span>');
     }
+
+    function toggleCard(id) { OPEN_CARDS[id] = !OPEN_CARDS[id]; renderCards(); }
 
     function openModal(accId, tIdx) {
       const card = (STATE.cards || []).find(c => c.account_id === accId);
@@ -410,7 +435,7 @@
         STATE = res.data;
         try { localStorage.setItem(DATA_KEY, JSON.stringify(STATE)); } catch (e) {}
         render();
-        showToast('已更新额度');
+        showToast('已更新');
       } catch (e) {
         showToast('保存失败: ' + e.message);
       }
@@ -418,24 +443,21 @@
 
     async function runGemini() {
       const btn = document.getElementById('btn-ai');
-      if (btn) { btn.disabled = true; btn.textContent = '识别中...'; }
+      if (btn) { btn.disabled = true; btn.textContent = 'AI 归类中...'; }
       try {
         const res = await postAction({ action: 'gemini' });
         STATE = res.data;
         try { localStorage.setItem(DATA_KEY, JSON.stringify(STATE)); } catch (e) {}
         render();
-        showToast('AI 已识别 ' + (res.classified || 0) + ' 笔');
+        showToast('AI 已自动归类 ' + (res.classified || 0) + ' 笔');
       } catch (e) {
-        showToast('AI 识别失败: ' + e.message);
-      } finally {
-        const b2 = document.getElementById('btn-ai');
-        if (b2) { b2.disabled = false; b2.textContent = 'AI 识别'; }
+        showToast('AI 归类失败: ' + e.message);
       }
     }
 
     (function init() {
-      CFG = parseConfig();
-      if (!CFG) { showSetup(); return; }
+      try { SESSION = localStorage.getItem(SESS_KEY); } catch (e) {}
+      if (!SESSION) { showLogin(''); return; }
       try {
         const cached = localStorage.getItem(DATA_KEY);
         if (cached) { STATE = JSON.parse(cached); render(); }
