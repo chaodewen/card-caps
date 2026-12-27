@@ -358,6 +358,8 @@
     }
     .chat-mini-btn:disabled { opacity: .5; cursor: default; }
     .chat-mini-btn.active { background: #eff6ff; border-color: #93c5fd; color: #1d4ed8; }
+    .chat-mini-btn.deep-on { background: #f5f3ff; border-color: #c4b5fd; color: #6d28d9; }
+    .chat-model-tag { display: inline-block; font-size: 9.5px; font-weight: 700; color: #6d28d9; background: #f5f3ff; border: 1px solid #ddd6fe; border-radius: 4px; padding: 0 4px; margin-left: 4px; }
     .chat-close { border: none; background: #f1f5f9; color: #334155; width: 28px; height: 28px; border-radius: 999px; font-size: 15px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
     .chat-body { flex: 1; min-height: 0; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 10px; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
     .chat-more-btn { align-self: center; border: 1px solid #cbd5e1; background: #ffffff; color: #475569; border-radius: 999px; padding: 4px 12px; font-size: 11.5px; font-weight: 600; cursor: pointer; }
@@ -528,6 +530,7 @@
           <div class="chat-sub" id="chat-sub">实时规则与额度 · 支持联网查 MCC</div>
         </div>
         <div class="chat-hd-r">
+          <button class="chat-mini-btn" id="btn-chat-deep" onclick="toggleChatDeep()" title="切到 Gemini 4 Hydrogen 深度思考">深度</button>
           <button class="chat-mini-btn" id="btn-chat-web" onclick="toggleChatWeb()" title="查陌生商户 MCC 时开启">联网</button>
           <button class="chat-mini-btn" id="btn-chat-compress" onclick="compressChatHistory()">压缩</button>
           <button class="chat-close" onclick="closeChat()">×</button>
@@ -544,7 +547,7 @@
   <div class="toast" id="toast"></div>
 
   <script>
-    const APP_VER = '20261227-v39';
+    const APP_VER = '20261227-v40';
     const CARD_MPD = {
       ld_uob_krisflyer_4064: '2.4 mpd',
       cdw_uob_ladys_5928: '4 mpd',
@@ -567,7 +570,9 @@
       loaded: false,
       loading: false,
       sending: false,
+      sendingDeep: false,
       webSearch: false,
+      deepThink: false,
       messages: [],
       has_more: false,
       summary: null,
@@ -1209,7 +1214,10 @@
         CHAT.messages.forEach((m, idx) => {
           const role = m.role === 'model' ? 'model' : 'user';
           const meta = (m.sender || (role === 'model' ? 'AI' : '我')) + (m.ts ? (' · ' + m.ts.slice(5)) : '');
-          html += '<div class="chat-msg ' + role + (m.failed ? ' failed' : '') + '"><div class="chat-meta">' + esc(meta) + '</div><div class="chat-bub">';
+          const deepBadge = (role === 'model' && (m.deep || /^gemini-4-/i.test(m.model || '')))
+            ? '<span class="chat-model-tag">' + esc(String(m.model || '4-hydrogen').replace(/^gemini-/i, '')) + '</span>'
+            : '';
+          html += '<div class="chat-msg ' + role + (m.failed ? ' failed' : '') + '"><div class="chat-meta">' + esc(meta) + deepBadge + '</div><div class="chat-bub">';
           html += role === 'model' ? renderChatMd(m.text) : esc(m.text);
           if (role === 'model' && Array.isArray(m.sources) && m.sources.length) {
             html += '<div class="chat-srcs">';
@@ -1232,13 +1240,30 @@
       }
 
       if (CHAT.sending) {
-        html += '<div class="chat-msg model"><div class="chat-meta">AI</div><div class="chat-bub" style="color:var(--muted)">' + (CHAT.webSearch ? '联网查询并思考中...' : '思考中...') + '</div></div>';
+        const waitTxt = CHAT.sendingDeep
+          ? '深度思考中（Gemini 4 Hydrogen）...'
+          : (CHAT.webSearch ? '联网查询并思考中...' : '思考中...');
+        html += '<div class="chat-msg model"><div class="chat-meta">AI</div><div class="chat-bub" style="color:var(--muted)">' + waitTxt + '</div></div>';
       }
 
       body.innerHTML = html;
       if (scrollBottom) {
         body.scrollTop = body.scrollHeight;
       }
+    }
+
+    function isDeepPrompt(txt) {
+      return /仔细思考|深度思考|认真思考|仔细想|认真想|慢慢想|深入分析|深度分析|详细分析|仔细算|认真算|仔细对比|用\s*4(?:\b|-)|hydrogen|helium/i.test(String(txt || ''));
+    }
+
+    function toggleChatDeep() {
+      CHAT.deepThink = !CHAT.deepThink;
+      const btn = document.getElementById('btn-chat-deep');
+      if (btn) {
+        btn.classList.toggle('deep-on', CHAT.deepThink);
+        btn.textContent = CHAT.deepThink ? '深度:开' : '深度';
+      }
+      showToast(CHAT.deepThink ? '已切到深度思考（Gemini 4 Hydrogen）' : '已切回极速模式（3.5 Flash-Lite）');
     }
 
     function toggleChatWeb() {
@@ -1293,17 +1318,26 @@
       }
       if (!text) return;
 
+      const useDeep = CHAT.deepThink || isDeepPrompt(text);
+      const timeoutMs = useDeep ? 90000 : 22000;
       CHAT.sending = true;
+      CHAT.sendingDeep = useDeep;
       document.getElementById('btn-chat-send').disabled = true;
       renderChat(true);
 
       const ac = typeof AbortController !== 'undefined' ? new AbortController() : null;
-      const timer = ac ? setTimeout(() => ac.abort(), 22000) : null;
+      const timer = ac ? setTimeout(() => ac.abort(), timeoutMs) : null;
       try {
         const fetchOpts = {
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({ s: SESSION, action: 'chat_send', message: text, web_search: CHAT.webSearch ? 'on' : 'auto' }),
+          body: JSON.stringify({
+            s: SESSION,
+            action: 'chat_send',
+            message: text,
+            web_search: CHAT.webSearch ? 'on' : 'auto',
+            deep_think: CHAT.deepThink ? 'on' : 'auto',
+          }),
           redirect: 'follow',
         };
         if (ac) fetchOpts.signal = ac.signal;
@@ -1337,11 +1371,12 @@
         CHAT.loaded = true;
       } catch (e) {
         msgObj.failed = true;
-        msgObj.errMsg = (e && e.name === 'AbortError') ? '响应超时(22s)' : '网络中断';
+        msgObj.errMsg = (e && e.name === 'AbortError') ? ('响应超时(' + Math.round(timeoutMs / 1000) + 's)') : '网络中断';
         showToast(msgObj.errMsg + '，消息已保留可点重试');
       } finally {
         if (timer) clearTimeout(timer);
         CHAT.sending = false;
+        CHAT.sendingDeep = false;
         document.getElementById('btn-chat-send').disabled = false;
         renderChat(true);
       }
