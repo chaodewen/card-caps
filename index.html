@@ -520,6 +520,21 @@
       <label class="p-learn"><input type="checkbox" id="m-learn" checked> 记住该商户，以后自动归类</label>
     </div>
   </div>
+  <div class="modal-bg" id="push-bg" onclick="if(event.target===this)closePushModal()">
+    <div class="modal">
+      <h4>🔔 额度快满 / 已满 iOS 推送</h4>
+      <div class="p-meta" style="margin-bottom:10px;line-height:1.5">
+        每张卡达到 <strong>80%（快满）</strong> 或 <strong>100%（已满）</strong> 时自动推送到手机。<br>
+        最简配置：iPhone 装免费开源 App <a href="https://apps.apple.com/app/bark-customed-notifications/id1403753865" target="_blank" rel="noopener" style="color:var(--blue);font-weight:700">Bark</a>，打开复制推送链接或 Key 粘贴到下方（两人用逗号隔开即可同时收通知）：
+      </div>
+      <div id="push-status" style="font-size:12px;color:#059669;font-weight:600;margin-bottom:8px"></div>
+      <textarea id="push-bark-in" rows="2" placeholder="粘贴 Bark 链接或 Device Key（多人逗号隔开）" style="width:100%;border:1px solid #cbd5e1;border-radius:10px;padding:8px 10px;font-size:14px;font-family:inherit;outline:none;resize:none"></textarea>
+      <div style="display:flex;gap:8px;margin-top:10px">
+        <button class="chat-send" id="btn-push-save" onclick="savePushConfig()" style="flex:1">保存并测试推送</button>
+        <button class="p-btn" onclick="closePushModal()">关闭</button>
+      </div>
+    </div>
+  </div>
   <button class="ai-fab" id="ai-fab" onclick="openChat()">✦ 问 AI</button>
 
   <div class="chat-bg" id="chat-bg" onclick="if(event.target===this)closeChat()">
@@ -530,7 +545,7 @@
           <div class="chat-sub" id="chat-sub">实时规则与额度 · 支持联网查 MCC</div>
         </div>
         <div class="chat-hd-r">
-          <button class="chat-mini-btn" id="btn-chat-deep" onclick="toggleChatDeep()" title="切到 Gemini 4 Hydrogen 深度思考">深度</button>
+          <button class="chat-mini-btn" id="btn-chat-deep" onclick="toggleChatDeep()" title="切到 Gemini 4 Helium 深度思考">深度</button>
           <button class="chat-mini-btn" id="btn-chat-web" onclick="toggleChatWeb()" title="查陌生商户 MCC 时开启">联网</button>
           <button class="chat-mini-btn" id="btn-chat-compress" onclick="compressChatHistory()">压缩</button>
           <button class="chat-close" onclick="closeChat()">×</button>
@@ -547,7 +562,7 @@
   <div class="toast" id="toast"></div>
 
   <script>
-    const APP_VER = '20261227-v40';
+    const APP_VER = '20261227-v41';
     const CARD_MPD = {
       ld_uob_krisflyer_4064: '2.4 mpd',
       cdw_uob_ladys_5928: '4 mpd',
@@ -929,8 +944,56 @@
       if (pendingCount > 0 && STATE.gemini_configured) {
         parts.push('<span>后台待 AI 归类 ' + pendingCount + ' 笔</span><button class="foot-link" id="btn-ai" onclick="runGemini()">立即归类</button>');
       }
+      parts.push('<button class="foot-link" onclick="openPushModal()">🔔 额度提醒</button>');
       parts.push('<button class="foot-link" style="color:var(--muted)" onclick="logout()">退出登录</button>');
       document.getElementById('foot-root').innerHTML = parts.join('<span>·</span>');
+    }
+
+    async function openPushModal() {
+      document.getElementById('push-bg').classList.add('open');
+      const st = document.getElementById('push-status');
+      st.textContent = '读取当前状态...';
+      try {
+        const res = await postAction({ action: 'push_config', op: 'status' });
+        if (res.enabled) {
+          st.style.color = '#059669';
+          st.textContent = '✓ 已开启（Bark ' + (res.bark_count || 0) + ' 台设备：' + (res.bark_masked || []).join(', ') + '；阈值 ' + (res.warn_pct || 80) + '% / 100%）';
+        } else {
+          st.style.color = '#64748b';
+          st.textContent = '尚未配置推送设备';
+        }
+      } catch (e) {
+        st.style.color = '#dc2626';
+        st.textContent = '读取失败: ' + e.message;
+      }
+    }
+
+    function closePushModal() {
+      document.getElementById('push-bg').classList.remove('open');
+    }
+
+    async function savePushConfig() {
+      const btn = document.getElementById('btn-push-save');
+      const raw = (document.getElementById('push-bark-in').value || '').trim();
+      btn.disabled = true;
+      btn.textContent = '保存测试中...';
+      try {
+        const res = await postAction({ action: 'push_config', op: 'save', bark_keys: raw, send_test: true });
+        if (res.enabled && res.test_push && res.test_push.ok) {
+          showToast('已开启并发送测试推送，请看手机通知');
+          closePushModal();
+        } else if (!res.enabled) {
+          showToast('已清空推送配置');
+          closePushModal();
+        } else {
+          showToast('已保存，但测试推送未成功，请核对 Bark Key');
+        }
+      } catch (e) {
+        showToast('保存失败: ' + e.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '保存并测试推送';
+      }
     }
 
     function toggleCard(id) { OPEN_CARDS[id] = !OPEN_CARDS[id]; renderCards(); }
@@ -1241,7 +1304,7 @@
 
       if (CHAT.sending) {
         const waitTxt = CHAT.sendingDeep
-          ? '深度思考中（Gemini 4 Hydrogen）...'
+          ? '深度思考中（Gemini 4）...'
           : (CHAT.webSearch ? '联网查询并思考中...' : '思考中...');
         html += '<div class="chat-msg model"><div class="chat-meta">AI</div><div class="chat-bub" style="color:var(--muted)">' + waitTxt + '</div></div>';
       }
@@ -1263,7 +1326,7 @@
         btn.classList.toggle('deep-on', CHAT.deepThink);
         btn.textContent = CHAT.deepThink ? '深度:开' : '深度';
       }
-      showToast(CHAT.deepThink ? '已切到深度思考（Gemini 4 Hydrogen）' : '已切回极速模式（3.5 Flash-Lite）');
+      showToast(CHAT.deepThink ? '已切到深度思考（Gemini 4 Helium）' : '已切回极速模式（3.5 Flash-Lite）');
     }
 
     function toggleChatWeb() {
