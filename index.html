@@ -47,7 +47,10 @@
     .meta { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
     .btn-icon { border: 1px solid var(--line); background: #fff; color: var(--ink); border-radius: 8px; padding: 4px 9px; font-size: 12px; font-weight: 600; cursor: pointer; }
     .btn-icon:disabled { opacity: .5; }
-    .hint-bar { background: #eef2ff; color: #3730a3; border-radius: 10px; padding: 8px 11px; margin-bottom: 10px; font-size: 12px; font-weight: 600; line-height: 1.45; }
+    .hint-bar { background: #eef2ff; color: #312e81; border-radius: 12px; padding: 9px 12px; margin-bottom: 10px; font-size: 12.5px; line-height: 1.55; }
+    .hint-list { margin: 0; padding-left: 16px; }
+    .hint-list li { margin: 2px 0; }
+    .hint-list strong { color: #1e1b4b; font-weight: 700; }
     .card { background: var(--card); border-radius: 14px; padding: 13px 14px; margin-bottom: 10px; box-shadow: 0 1px 2px rgba(15,23,42,.05); border: 1px solid rgba(226,232,240,.85); }
     .card-head { display: flex; align-items: center; justify-content: space-between; cursor: pointer; user-select: none; }
     .card-name { font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 6px; }
@@ -142,7 +145,12 @@
           <button class="btn-icon" id="btn-refresh" onclick="doRefresh(true)">刷新</button>
         </div>
       </div>
-      <div class="hint-bar" id="hdr-hint"></div>
+      <div class="hint-bar" id="hdr-hint">
+        <ul class="hint-list">
+          <li><strong>外币 / 境外 · 医院</strong> → 直接刷 <strong>⑥ Trust Freedom</strong>（0% 货转）</li>
+          <li><strong>新币消费</strong> → 按 <strong>①→⑥</strong> 从上到下，命中且有余量就刷</li>
+        </ul>
+      </div>
       <div id="cards-root"></div>
       <div id="uncapped-root"></div>
       <div id="misused-root"></div>
@@ -303,7 +311,6 @@
       document.getElementById('app-root').style.display = 'block';
       document.getElementById('hdr-month').textContent = STATE.month || '';
       document.getElementById('hdr-updated').textContent = '更新 ' + (STATE.updated_at || '');
-      document.getElementById('hdr-hint').textContent = STATE.waterfall_hint || '外币/境外 · 医院 → 刷 ⑥ Trust；新币按 ①→⑥ 从上到下，命中且有余量就刷';
       renderCards();
       renderUncapped();
       renderMisused();
