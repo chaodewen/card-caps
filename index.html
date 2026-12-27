@@ -538,7 +538,7 @@
   <div class="toast" id="toast"></div>
 
   <script>
-    const APP_VER = '20261227-v35';
+    const APP_VER = '20261227-v36';
     const CARD_MPD = {
       ld_uob_krisflyer_4064: '2.4 mpd',
       cdw_uob_ladys_5928: '4 mpd',
@@ -1028,6 +1028,7 @@
     }
 
     let CHAT_SCROLL_Y = 0;
+    let CHAT_TOUCH_Y = 0;
 
     function syncChatViewport() {
       const bg = document.getElementById('chat-bg');
@@ -1070,6 +1071,9 @@
     function openChat() {
       const bg = document.getElementById('chat-bg');
       CHAT_SCROLL_Y = window.scrollY || window.pageYOffset || 0;
+      document.documentElement.style.overflow = 'hidden';
+      document.documentElement.style.overscrollBehavior = 'none';
+      document.body.style.overflow = 'hidden';
       document.body.style.position = 'fixed';
       document.body.style.top = (-CHAT_SCROLL_Y) + 'px';
       document.body.style.left = '0';
@@ -1095,6 +1099,9 @@
       bg.style.bottom = '';
       const sheet = bg.querySelector('.chat-sheet');
       if (sheet) { sheet.style.height = ''; sheet.style.maxHeight = ''; }
+      document.documentElement.style.overflow = '';
+      document.documentElement.style.overscrollBehavior = '';
+      document.body.style.overflow = '';
       document.body.style.position = '';
       document.body.style.top = '';
       document.body.style.left = '';
@@ -1102,6 +1109,27 @@
       document.body.style.width = '';
       window.scrollTo(0, CHAT_SCROLL_Y);
     }
+
+    (function bindChatTouchLock() {
+      const bg = document.getElementById('chat-bg');
+      const body = document.getElementById('chat-body');
+      if (!bg || !body) return;
+      bg.addEventListener('touchstart', e => {
+        if (e.touches && e.touches.length) CHAT_TOUCH_Y = e.touches[0].clientY;
+      }, { passive: true });
+      bg.addEventListener('touchmove', e => {
+        if (!bg.classList.contains('open')) return;
+        const inBody = body.contains(e.target);
+        if (!inBody) { e.preventDefault(); return; }
+        const canScroll = body.scrollHeight > body.clientHeight + 1;
+        if (!canScroll) { e.preventDefault(); return; }
+        const curY = (e.touches && e.touches.length) ? e.touches[0].clientY : CHAT_TOUCH_Y;
+        const dy = curY - CHAT_TOUCH_Y;
+        const atTop = body.scrollTop <= 0 && dy > 0;
+        const atBottom = (body.scrollTop + body.clientHeight >= body.scrollHeight - 1) && dy < 0;
+        if (atTop || atBottom) e.preventDefault();
+      }, { passive: false });
+    })();
 
     if (window.visualViewport) {
       window.visualViewport.addEventListener('resize', syncChatViewport);
