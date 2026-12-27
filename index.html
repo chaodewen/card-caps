@@ -152,8 +152,8 @@
       </div>
       <div class="hint-bar" id="hdr-hint">
         <ul class="hint-list">
-          <li><strong>外币/境外·医院</strong> → <strong>⑥ Trust Freedom</strong>（0%货转）</li>
-          <li><strong>新币消费</strong> → 按 <strong>①→⑥</strong> 顺序，适用且有余量即用</li>
+          <li><strong>外币 · 医院</strong> → <strong>⑥ Trust</strong>（免外币手续费）</li>
+          <li><strong>新币</strong> → 按 <strong>①→⑥</strong> 顺序，适用且有余量就用</li>
         </ul>
       </div>
       <div id="cards-root"></div>
@@ -370,7 +370,7 @@
       const startNum = (STATE.cards || []).length + 1;
       const items = list.map((u, i) =>
         '<div style="display:flex;align-items:flex-start;gap:6px"><span class="rank" style="margin-top:1px">' + (startNum + i) + '</span>' +
-        '<div><strong>' + esc(u.card_name) + '</strong>（' + esc(u.bucket_label) + '）：' + esc(u.usage_hint) + '</div></div>'
+        '<div><span class="tag-owner ' + esc(u.owner) + '" style="margin-right:5px">' + (u.owner === 'ld' ? 'LD' : 'CDW') + '</span><strong>' + esc(u.card_name.replace(/^(CDW|LD)\s+/, '')) + '</strong>（' + esc(u.bucket_label) + '）：' + esc(u.usage_hint) + '</div></div>'
       ).join('');
       root.innerHTML = '<div class="uncapped">' + items + '<div class="sub">农行精粹白：仅境外返现 ≥3% 活动时启用</div></div>';
     }
@@ -379,15 +379,15 @@
       const list = STATE.misused || [];
       const root = document.getElementById('misused-root');
       if (!list.length) {
-        root.innerHTML = '<div class="uncapped" style="margin-top:10px;border-color:#a7f3d0;background:#ecfdf5;color:#065f46">当月暂无非最优或超额记录</div>';
+        root.innerHTML = '<div class="uncapped" style="margin-top:10px;border-color:#a7f3d0;background:#ecfdf5;color:#065f46">当月暂无可优化记录</div>';
         return;
       }
       const shown = SHOW_ALL_MISUSED ? list : list.slice(0, 5);
-      let html = '<div class="misused-box"><div class="misused-head"><div class="misused-title">当月非最优 / 超额记录（' + list.length + ' 笔）</div><div class="misused-sub">涉及 S$' + fmt(STATE.misused_total_sgd) + '</div></div>';
+      let html = '<div class="misused-box"><div class="misused-head"><div class="misused-title">当月可优化记录（' + list.length + ' 笔）</div><div class="misused-sub">涉及 S$' + fmt(STATE.misused_total_sgd) + '</div></div>';
       shown.forEach(m => {
         const shortCard = m.card_name.replace(/^(CDW|LD)\s+/, '');
         html += '<div class="m-row"><div class="m-top"><span>' + esc((m.date || '').slice(5)) + ' · ' + esc(m.merchant) + '</span><span>S$' + fmt(m.amount_sgd) + '</span></div>';
-        html += '<div class="m-why">当前卡：' + (m.owner === 'ld' ? 'LD' : 'CDW') + ' ' + esc(shortCard) + ' · ' + esc(m.reason) + '</div>';
+        html += '<div class="m-why">' + (m.owner === 'ld' ? 'LD' : 'CDW') + ' ' + esc(shortCard) + ' · ' + esc(m.reason) + '</div>';
         html += '<div class="m-fix">→ ' + esc(m.suggest) + '</div></div>';
       });
       if (list.length > 5) {
