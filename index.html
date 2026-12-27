@@ -178,7 +178,16 @@
     }
     .card-toggle:active { color: var(--ink); }
     .bucket { margin-top: 10px; }
-    .bucket.threshold { padding-top: 8px; border-top: 1px dashed var(--line); }
+    .bucket.threshold { margin-top: 10px; padding: 9px 10px; background: #f5f7ff; border: 1px solid #c7d2fe; border-radius: 10px; }
+    .bucket.threshold .rule-box.white { background: #ffffff; border-color: #c7d2fe; border-left-color: #4f46e5; color: #312e81; }
+    .bucket.threshold .rule-box.white .rule-badge { background: #4f46e5; }
+    .bucket.threshold .rule-box.white .rule-ul li::before { color: #4f46e5; }
+    .bucket.threshold .rule-box.black { background: #ffffff; border-color: #e2e8f0; border-left-color: #64748b; color: #475569; }
+    .bucket.threshold .rule-box.black .rule-badge { background: #64748b; }
+    .bucket.threshold .rule-box.black .rule-ul li::before { color: #64748b; }
+    .bucket.threshold .bar { background: #e0e7ff; }
+    .bucket.threshold .b-rem.todo { color: #4f46e5; }
+    .bucket.threshold .bar-fill.todo { background: #4f46e5; }
     .b-row { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
     .b-label { font-size: 13px; font-weight: 600; color: #1e293b; }
     .b-cycle { font-size: 11px; color: var(--muted); margin-left: 4px; font-weight: 400; }
@@ -363,7 +372,7 @@
   <div class="toast" id="toast"></div>
 
   <script>
-    const APP_VER = '20261227-v31';
+    const APP_VER = '20261227-v32';
     const CARD_MPD = {
       ld_uob_krisflyer_4064: '2.4 mpd',
       cdw_uob_ladys_5928: '4 mpd',
