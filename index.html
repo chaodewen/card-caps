@@ -68,7 +68,7 @@
       background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
       color: #e2e8f0;
       border-radius: 13px;
-      padding: 8px 4px 5px;
+      padding: 8px 6px 6px;
       margin-bottom: 10px;
       box-shadow: 0 4px 12px rgba(15,23,42,.14);
       border: 1px solid rgba(148,163,184,.16);
@@ -77,16 +77,38 @@
       display: grid;
       align-items: stretch;
     }
-    .flow-row1 {
-      grid-template-columns: 0.90fr 1.38fr 0.92fr;
+    .flow-top2 {
+      grid-template-columns: 0.92fr 1.28fr;
+    }
+    .flow-other-box {
+      background: rgba(255,255,255,.10);
+      border: 1px solid rgba(255,255,255,.20);
+      border-radius: 10px;
+      padding: 7px 0 6px;
+      margin-top: 7px;
+    }
+    .flow-other-hd {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      margin-bottom: 6px;
+      padding: 0 8px;
+    }
+    .flow-other-hd::before, .flow-other-hd::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: rgba(148,163,184,.22);
+    }
+    .flow-other-note {
+      font-size: 9.5px;
+      color: #cbd5e1;
+      font-weight: 600;
+      white-space: nowrap;
     }
     .flow-row2 {
       grid-template-columns: 0.84fr 0.68fr 1.68fr;
-      background: rgba(255,255,255,.055);
-      border: 1px solid rgba(148,163,184,.16);
-      border-radius: 9px;
-      padding: 7px 0 6px;
-      margin: 7px 2px 0;
     }
     .flow-col {
       padding: 0 5px;
@@ -111,6 +133,9 @@
       white-space: nowrap;
       line-height: 1.3;
       margin-bottom: 5px;
+    }
+    .flow-pill.inline {
+      margin-bottom: 0;
     }
     .flow-main { font-size: 12px; font-weight: 800; color: #ffffff; line-height: 1.2; white-space: nowrap; }
     .flow-sub { font-size: 9.5px; color: #94a3b8; margin-top: 2px; line-height: 1.2; white-space: nowrap; }
@@ -235,7 +260,7 @@
         </button>
       </div>
       <div class="hint-bar" id="hdr-hint">
-        <div class="flow-grid flow-row1">
+        <div class="flow-grid flow-top2">
           <div class="flow-col">
             <span class="flow-pill">医院</span>
             <div class="flow-main">⑥ Trust</div>
@@ -246,33 +271,34 @@
             <div class="flow-main">⑥ Trust / GIRO</div>
             <div class="flow-sub">政府·水电·学费·保险</div>
           </div>
-          <div class="flow-col">
-            <span class="flow-pill">其它</span>
-            <div class="flow-main">按下方币种</div>
-            <div class="flow-sub">正常积分消费</div>
-          </div>
         </div>
-        <div class="flow-grid flow-row2">
-          <div class="flow-col">
-            <span class="flow-pill">新币</span>
-            <div class="flow-main">①→⑥ 按序</div>
-            <div class="flow-sub">有余量且匹配</div>
+        <div class="flow-other-box">
+          <div class="flow-other-hd">
+            <span class="flow-pill inline">其它</span>
+            <span class="flow-other-note">按币种分 3 类</span>
           </div>
-          <div class="flow-col">
-            <span class="flow-pill">人民币</span>
-            <div class="flow-main">农行精粹白</div>
-            <div class="flow-sub">全部场景</div>
-          </div>
-          <div class="flow-col">
-            <span class="flow-pill">其它币种</span>
-            <div class="flow-split">
-              <div class="flow-leaf">
-                <div class="flow-main">③ Citi</div>
-                <div class="flow-sub">线上非旅行(交通酒店)</div>
-              </div>
-              <div class="flow-leaf">
-                <div class="flow-main">⑥ Trust</div>
-                <div class="flow-sub">其余全部</div>
+          <div class="flow-grid flow-row2">
+            <div class="flow-col">
+              <span class="flow-pill">新币</span>
+              <div class="flow-main">①→⑥ 按序</div>
+              <div class="flow-sub">有余量且匹配</div>
+            </div>
+            <div class="flow-col">
+              <span class="flow-pill">人民币</span>
+              <div class="flow-main">农行精粹白</div>
+              <div class="flow-sub">全部场景</div>
+            </div>
+            <div class="flow-col">
+              <span class="flow-pill">其它币种</span>
+              <div class="flow-split">
+                <div class="flow-leaf">
+                  <div class="flow-main">③ Citi</div>
+                  <div class="flow-sub">线上非旅行(交通酒店)</div>
+                </div>
+                <div class="flow-leaf">
+                  <div class="flow-main">⑥ Trust</div>
+                  <div class="flow-sub">其余全部</div>
+                </div>
               </div>
             </div>
           </div>
@@ -298,7 +324,7 @@
   <div class="toast" id="toast"></div>
 
   <script>
-    const APP_VER = '20261227-v19';
+    const APP_VER = '20261227-v20';
     const CARD_MPD = {
       ld_uob_krisflyer_4064: '2.4 mpd',
       cdw_uob_ladys_5928: '4 mpd',
