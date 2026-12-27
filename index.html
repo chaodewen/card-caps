@@ -188,6 +188,66 @@
     .bucket.threshold .bar { background: #e0e7ff; }
     .bucket.threshold .b-rem.todo { color: #4f46e5; }
     .bucket.threshold .bar-fill.todo { background: #4f46e5; }
+    .bucket.is-over {
+      margin-top: 10px;
+      padding: 9px 10px;
+      background: #f8fafc;
+      border: 1px dashed #cbd5e1;
+      border-radius: 11px;
+    }
+    .bucket.is-over .b-label {
+      color: #64748b;
+      text-decoration: line-through;
+      text-decoration-color: #94a3b8;
+    }
+    .bucket.is-over .b-cycle { color: #94a3b8; }
+    .over-tag {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 700;
+      color: #b91c1c;
+      background: #fee2e2;
+      border: 1px solid #fecaca;
+      padding: 0.5px 6px;
+      border-radius: 999px;
+      margin-left: 5px;
+      vertical-align: 1px;
+    }
+    .tag-over-card {
+      font-size: 11px;
+      color: #b91c1c;
+      background: #fee2e2;
+      padding: 1px 6px;
+      border-radius: 5px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .bucket.is-over .bar { background: #e2e8f0; }
+    .bucket.is-over .bar-fill.over { background: #cbd5e1; }
+    .bucket.is-over .b-amt { color: #94a3b8; }
+    .bucket.is-over .pay-bar {
+      background: #f8fafc;
+      border-color: #e2e8f0;
+      border-left-color: #cbd5e1;
+      color: #94a3b8;
+      font-weight: 500;
+    }
+    .bucket.is-over .pay-tag { background: #e2e8f0; color: #64748b; }
+    .bucket.is-over .rule-box.white,
+    .bucket.is-over .rule-box.black {
+      background: #f8fafc;
+      border-color: #e2e8f0;
+      border-left-color: #94a3b8;
+      color: #64748b;
+    }
+    .bucket.is-over .rule-box.white .rule-badge,
+    .bucket.is-over .rule-box.black .rule-badge { background: #64748b; color: #ffffff; }
+    .bucket.is-over .rule-box.white .rule-ul li::before,
+    .bucket.is-over .rule-box.black .rule-ul li::before { color: #64748b; }
+    .bucket.is-over .rule-box .rule-hl { background: #e2e8f0; color: #64748b; }
+    .card.card-muted .bucket.is-over { background: transparent; border: none; padding: 0; border-radius: 0; }
+    .card.card-muted .bucket.threshold { background: #f1f5f9; border-color: #e2e8f0; }
+    .card.card-muted .b-rem.over { color: #dc2626; }
     .b-row { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
     .b-label { font-size: 13px; font-weight: 600; color: #1e293b; }
     .b-cycle { font-size: 11px; color: var(--muted); margin-left: 4px; font-weight: 400; }
@@ -561,7 +621,7 @@
   <div class="toast" id="toast"></div>
 
   <script>
-    const APP_VER = '20261227-v44';
+    const APP_VER = '20261227-v45';
     const CARD_MPD = {
       ld_uob_krisflyer_4064: '2.4 mpd',
       cdw_uob_ladys_5928: '4 mpd',
@@ -852,9 +912,12 @@
         const stale = c.is_stale ? '<span class="tag-stale">数据至 ' + esc((c.live_through || '').slice(5)) + '</span>' : '';
         const mpd = c.mpd || CARD_MPD[c.account_id] || '';
         const mpdTag = mpd ? '<span class="tag-mpd">' + esc(mpd) + '</span>' : '';
-        html += '<div class="card"><div class="card-head">';
+        const cappedBuckets = (c.buckets || []).filter(b => !b.is_threshold && !b.is_uncapped && Number(b.cap_sgd) > 0);
+        const allOver = cappedBuckets.length > 0 && cappedBuckets.every(b => b.remaining_sgd <= 0);
+        const overCardTag = allOver ? '<span class="tag-over-card">本期已满</span>' : '';
+        html += '<div class="card' + (allOver ? ' card-muted' : '') + '"><div class="card-head">';
         html += '<div class="card-name"><span class="rank">' + (idx + 1) + '</span><span class="tag-owner ' + esc(c.owner) + '">' + (c.owner === 'ld' ? 'LD' : 'CDW') + '</span>' + esc(c.card_name.replace(/^(CDW|LD)\s+/, '')) + mpdTag + '</div>';
-        html += '<div>' + stale + '</div></div>';
+        html += '<div>' + overCardTag + stale + '</div></div>';
         (c.buckets || []).forEach(b => {
           if (b.is_uncapped) {
             const usedTag = b.used_sgd > 0 ? '<span class="b-amt">本月 S$' + fmt(b.used_sgd) + '</span>' : '';
@@ -868,14 +931,19 @@
             html += '<div class="bucket threshold"><div class="b-row"><span class="b-label" style="font-size:12px;color:var(--muted)">' + esc(b.bucket_label) + '</span><span class="b-rem ok" style="font-size:12.5px">✓ 已达标</span></div></div>';
             return;
           }
-          let cls = 'ok', remText = '';
+          let cls = 'ok', remText = '', isOver = false;
           if (b.is_threshold) { cls = 'todo'; remText = '距达标 S$' + fmt(b.remaining_sgd); }
-          else if (b.remaining_sgd <= 0) { cls = 'over'; remText = '超额 S$' + fmt(Math.abs(b.remaining_sgd)); }
+          else if (b.remaining_sgd <= 0) {
+            cls = 'over';
+            isOver = true;
+            remText = b.remaining_sgd < 0 ? ('超额 S$' + fmt(Math.abs(b.remaining_sgd))) : '已满';
+          }
           else if (b.pct >= 80) { cls = 'warn'; remText = '余 S$' + fmt(b.remaining_sgd); }
           else { cls = 'ok'; remText = '余 S$' + fmt(b.remaining_sgd); }
           const cycTag = b.cycle_label ? '<span class="b-cycle">' + esc(b.cycle_label) + '</span>' : '';
-          html += '<div class="bucket ' + (b.is_threshold ? 'threshold' : '') + '">';
-          html += '<div class="b-row"><div><span class="b-label">' + esc(b.bucket_label) + '</span>' + cycTag + '</div><div class="b-rem ' + cls + '">' + remText + '</div></div>';
+          const overTag = isOver ? '<span class="over-tag">本期停刷</span>' : '';
+          html += '<div class="bucket' + (b.is_threshold ? ' threshold' : '') + (isOver ? ' is-over' : '') + '">';
+          html += '<div class="b-row"><div><span class="b-label">' + esc(b.bucket_label) + '</span>' + cycTag + overTag + '</div><div class="b-rem ' + cls + '">' + remText + '</div></div>';
           html += '<div class="b-bar-row"><div class="bar"><div class="bar-fill ' + cls + '" style="width:' + b.pct + '%"></div></div><span class="b-amt">S$' + fmt(b.used_sgd) + ' / ' + fmt(b.cap_sgd) + '</span></div>';
           html += renderRuleBlock(b.usage_hint) + '</div>';
         });
