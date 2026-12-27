@@ -45,14 +45,16 @@
     }
     html.ios-pwa body { padding-top: calc(env(safe-area-inset-top, 20px) + 22px); }
     .wrap { max-width: 480px; margin: 0 auto; padding: 14px 12px 32px; }
-    .top { display: flex; align-items: center; justify-content: space-between; padding: 4px 2px 10px; }
-    .title { font-size: 18px; font-weight: 700; letter-spacing: -0.01em; display: flex; align-items: center; gap: 7px; }
-    .app-mini-icon { width: 24px; height: 24px; border-radius: 6px; object-fit: cover; }
-    .month { font-size: 12px; font-weight: 600; color: var(--muted); background: #e2e8f0; padding: 2px 7px; border-radius: 999px; }
-    .meta { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
-    #hdr-updated { transition: color .3s ease, background .3s ease; padding: 2px 5px; border-radius: 6px; }
-    #hdr-updated.flash { color: var(--green); background: var(--green-bg); font-weight: 600; }
-    .btn-icon { display: inline-flex; align-items: center; gap: 4px; border: 1px solid var(--line); background: #fff; color: var(--ink); border-radius: 8px; padding: 4px 9px; font-size: 12px; font-weight: 600; cursor: pointer; transition: transform .12s ease, background .15s ease; }
+    .top { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 2px 2px 12px; }
+    .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .app-mini-icon { width: 34px; height: 34px; border-radius: 9px; object-fit: cover; flex-shrink: 0; box-shadow: 0 1px 4px rgba(15,23,42,.12); }
+    .brand-txt { min-width: 0; }
+    .title { font-size: 18px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+    .month { font-size: 11px; font-weight: 700; color: var(--muted); background: #e2e8f0; padding: 2px 6px; border-radius: 999px; white-space: nowrap; flex-shrink: 0; }
+    .updated-row { margin-top: 2px; font-size: 11.5px; color: var(--muted); white-space: nowrap; line-height: 1.2; }
+    #hdr-updated { display: inline-block; transition: color .3s ease, background .3s ease; border-radius: 5px; }
+    #hdr-updated.flash { color: var(--green); background: var(--green-bg); padding: 0 5px; font-weight: 600; }
+    .btn-icon { display: inline-flex; align-items: center; justify-content: center; gap: 4px; border: 1px solid var(--line); background: #fff; color: var(--ink); border-radius: 10px; padding: 6px 11px; font-size: 12.5px; font-weight: 600; cursor: pointer; white-space: nowrap; flex-shrink: 0; transition: transform .12s ease, background .15s ease; }
     .btn-icon:active { transform: scale(.94); background: #f1f5f9; }
     .btn-icon:disabled { opacity: .7; cursor: default; }
     .ico-spin { width: 13px; height: 13px; display: inline-block; flex-shrink: 0; }
@@ -158,17 +160,17 @@
 
     <div id="app-root" style="display:none">
       <div class="top">
-        <div class="title">
+        <div class="brand">
           <img class="app-mini-icon" src="apple-touch-icon.png?v=3" alt="">
-          My Finance <span class="month" id="hdr-month"></span>
+          <div class="brand-txt">
+            <div class="title"><span>My Finance</span><span class="month" id="hdr-month"></span></div>
+            <div class="updated-row"><span id="hdr-updated"></span></div>
+          </div>
         </div>
-        <div class="meta">
-          <span id="hdr-updated"></span>
-          <button class="btn-icon" id="btn-refresh" onclick="doRefresh(true)">
-            <svg class="ico-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
-            <span id="btn-refresh-txt">刷新</span>
-          </button>
-        </div>
+        <button class="btn-icon" id="btn-refresh" onclick="doRefresh(true)">
+          <svg class="ico-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
+          <span id="btn-refresh-txt">刷新</span>
+        </button>
       </div>
       <div class="hint-bar" id="hdr-hint">
         <ul class="hint-list">
@@ -196,7 +198,7 @@
   <div class="toast" id="toast"></div>
 
   <script>
-    const APP_VER = '20261227-v5';
+    const APP_VER = '20261227-v6';
     const GOOGLE_CLIENT_ID = '774625864341-e06ujpjep32esrqh79icca5dlua4kdih.apps.googleusercontent.com';
     const API_URL = 'https://script.google.com/macros/s/AKfycbwEth4P1bfqNP3zJ3JP7GIJObEg3cErVHsqiQShOOVXv4v0cxzSCRvSgjW_midIQnYrNw/exec';
     const SESS_KEY = 'my_finance_session_v4';
