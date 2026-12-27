@@ -357,6 +357,7 @@
       cursor: pointer;
     }
     .chat-mini-btn:disabled { opacity: .5; cursor: default; }
+    .chat-mini-btn.active { background: #eff6ff; border-color: #93c5fd; color: #1d4ed8; }
     .chat-close { border: none; background: #f1f5f9; color: #334155; width: 28px; height: 28px; border-radius: 999px; font-size: 15px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
     .chat-body { flex: 1; min-height: 0; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 10px; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
     .chat-more-btn { align-self: center; border: 1px solid #cbd5e1; background: #ffffff; color: #475569; border-radius: 999px; padding: 4px 12px; font-size: 11.5px; font-weight: 600; cursor: pointer; }
@@ -374,6 +375,10 @@
     .chat-meta { font-size: 10px; color: #94a3b8; margin-bottom: 2px; padding: 0 4px; }
     .chat-bub { padding: 9px 12px; border-radius: 14px; font-size: 13px; line-height: 1.5; word-break: break-word; }
     .chat-msg.user .chat-bub { background: #2563eb; color: #ffffff; border-bottom-right-radius: 4px; white-space: pre-wrap; }
+    .chat-msg.user.failed .chat-bub { background: #64748b; opacity: .92; }
+    .chat-err-row { display: flex; align-items: center; gap: 6px; margin-top: 4px; }
+    .chat-retry-btn { border: 1px solid #fecaca; background: #fef2f2; color: #dc2626; border-radius: 999px; padding: 3px 9px; font-size: 11px; font-weight: 600; cursor: pointer; }
+    .chat-del-btn { border: none; background: transparent; color: #94a3b8; font-size: 12px; cursor: pointer; padding: 2px 4px; }
     .chat-msg.model .chat-bub { background: #ffffff; color: var(--ink); border: 1px solid #e2e8f0; border-bottom-left-radius: 4px; box-shadow: 0 1px 2px rgba(15,23,42,.04); }
     .chat-bub p { margin: 0 0 6px; }
     .chat-bub p:last-child { margin-bottom: 0; }
@@ -523,6 +528,7 @@
           <div class="chat-sub" id="chat-sub">实时规则与额度 · 支持联网查 MCC</div>
         </div>
         <div class="chat-hd-r">
+          <button class="chat-mini-btn" id="btn-chat-web" onclick="toggleChatWeb()" title="查陌生商户 MCC 时开启">联网</button>
           <button class="chat-mini-btn" id="btn-chat-compress" onclick="compressChatHistory()">压缩</button>
           <button class="chat-close" onclick="closeChat()">×</button>
         </div>
@@ -538,7 +544,7 @@
   <div class="toast" id="toast"></div>
 
   <script>
-    const APP_VER = '20261227-v38';
+    const APP_VER = '20261227-v39';
     const CARD_MPD = {
       ld_uob_krisflyer_4064: '2.4 mpd',
       cdw_uob_ladys_5928: '4 mpd',
@@ -561,6 +567,7 @@
       loaded: false,
       loading: false,
       sending: false,
+      webSearch: false,
       messages: [],
       has_more: false,
       summary: null,
@@ -1193,7 +1200,7 @@
       }
 
       if (!CHAT.messages.length && !CHAT.sending) {
-        html += '<div class="chat-empty"><h4>问任何刷卡或消费问题</h4><p>已自动载入实时规则与 6 张卡最新余额，支持联网查商户 MCC</p><div class="chat-chips">';
+        html += '<div class="chat-empty"><h4>问任何刷卡或消费问题</h4><p>已自动载入实时规则与 6 张卡最新余额</p><div class="chat-chips">';
         ['今天还剩哪些卡额度？', '去 Donki 买东西刷哪张？', '新币大额消费 S$1,500 怎么刷？'].forEach(q => {
           html += '<button class="chat-chip" onclick="quickAsk(\'' + esc(q) + '\')">' + esc(q) + '</button>';
         });
@@ -1202,7 +1209,7 @@
         CHAT.messages.forEach((m, idx) => {
           const role = m.role === 'model' ? 'model' : 'user';
           const meta = (m.sender || (role === 'model' ? 'AI' : '我')) + (m.ts ? (' · ' + m.ts.slice(5)) : '');
-          html += '<div class="chat-msg ' + role + '"><div class="chat-meta">' + esc(meta) + '</div><div class="chat-bub">';
+          html += '<div class="chat-msg ' + role + (m.failed ? ' failed' : '') + '"><div class="chat-meta">' + esc(meta) + '</div><div class="chat-bub">';
           html += role === 'model' ? renderChatMd(m.text) : esc(m.text);
           if (role === 'model' && Array.isArray(m.sources) && m.sources.length) {
             html += '<div class="chat-srcs">';
@@ -1216,12 +1223,16 @@
             html += '<div class="chat-act"><span>' + esc(m.action.summary || '修改交易分类') + '</span>';
             html += '<button class="chat-act-btn ' + (done ? 'done' : '') + '" ' + (done ? 'disabled' : ('onclick="execChatAction(' + idx + ')"')) + '>' + (done ? '已执行 ✓' : '确认执行') + '</button></div>';
           }
-          html += '</div></div>';
+          html += '</div>';
+          if (role === 'user' && m.failed) {
+            html += '<div class="chat-err-row"><button class="chat-retry-btn" onclick="retryChatMsg(' + idx + ')">⚠ ' + esc(m.errMsg || '发送失败') + ' · 点此重试</button><button class="chat-del-btn" onclick="dismissFailedMsg(' + idx + ')" title="移除">✕</button></div>';
+          }
+          html += '</div>';
         });
       }
 
       if (CHAT.sending) {
-        html += '<div class="chat-msg model"><div class="chat-meta">AI</div><div class="chat-bub" style="color:var(--muted)">思考中（必要时自动联网查 MCC）...</div></div>';
+        html += '<div class="chat-msg model"><div class="chat-meta">AI</div><div class="chat-bub" style="color:var(--muted)">' + (CHAT.webSearch ? '联网查询并思考中...' : '思考中...') + '</div></div>';
       }
 
       body.innerHTML = html;
@@ -1230,49 +1241,106 @@
       }
     }
 
+    function toggleChatWeb() {
+      CHAT.webSearch = !CHAT.webSearch;
+      const btn = document.getElementById('btn-chat-web');
+      if (btn) {
+        btn.classList.toggle('active', CHAT.webSearch);
+        btn.textContent = CHAT.webSearch ? '联网:开' : '联网';
+      }
+      showToast(CHAT.webSearch ? '已开启联网查询' : '已切换极速模式');
+    }
+
     function quickAsk(txt) {
       const inp = document.getElementById('chat-in');
       inp.value = txt;
       sendChatMsg();
     }
 
-    async function sendChatMsg() {
+    function retryChatMsg(idx) {
       if (CHAT.sending) return;
-      const inp = document.getElementById('chat-in');
-      const text = (inp.value || '').trim();
-      if (!text) return;
-      inp.value = '';
-      inp.style.height = 'auto';
+      const msg = CHAT.messages[idx];
+      if (!msg || !msg.failed) return;
+      sendChatMsg(idx);
+    }
 
-      const tempId = 'tmp_' + Date.now();
-      CHAT.messages.push({ id: tempId, ts: '', role: 'user', sender: '我', text: text });
+    function dismissFailedMsg(idx) {
+      if (CHAT.sending) return;
+      const msg = CHAT.messages[idx];
+      if (msg && msg.failed) {
+        CHAT.messages.splice(idx, 1);
+        renderChat(false);
+      }
+    }
+
+    async function sendChatMsg(retryIdx) {
+      if (CHAT.sending) return;
+      let msgObj = null;
+      let text = '';
+      if (typeof retryIdx === 'number' && CHAT.messages[retryIdx]) {
+        msgObj = CHAT.messages[retryIdx];
+        text = String(msgObj.text || '').trim();
+        msgObj.failed = false;
+        msgObj.errMsg = '';
+      } else {
+        const inp = document.getElementById('chat-in');
+        text = (inp.value || '').trim();
+        if (!text) return;
+        inp.value = '';
+        inp.style.height = 'auto';
+        msgObj = { id: 'tmp_' + Date.now(), ts: '', role: 'user', sender: '我', text: text, failed: false, errMsg: '' };
+        CHAT.messages.push(msgObj);
+      }
+      if (!text) return;
+
       CHAT.sending = true;
       document.getElementById('btn-chat-send').disabled = true;
       renderChat(true);
 
+      const ac = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const timer = ac ? setTimeout(() => ac.abort(), 22000) : null;
       try {
-        const resp = await fetch(API_URL, {
+        const fetchOpts = {
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({ s: SESSION, action: 'chat_send', message: text }),
+          body: JSON.stringify({ s: SESSION, action: 'chat_send', message: text, web_search: CHAT.webSearch ? 'on' : 'auto' }),
           redirect: 'follow',
-        });
+        };
+        if (ac) fetchOpts.signal = ac.signal;
+        const resp = await fetch(API_URL, fetchOpts);
         const res = await resp.json();
         if (res.error === 'unauthorized') { logout(); showLogin('登录已过期，请重新登录'); return; }
-        CHAT.messages = CHAT.messages.filter(m => m.id !== tempId);
         if (!res.ok) {
-          if (res.need_drive_auth) CHAT.authErr = res;
-          else showToast(res.error || '发送失败');
+          if (res.need_drive_auth) {
+            CHAT.authErr = res;
+          } else {
+            msgObj.failed = true;
+            msgObj.errMsg = res.error || '发送失败';
+            showToast(msgObj.errMsg);
+          }
           return;
         }
-        if (res.user_msg) CHAT.messages.push(res.user_msg);
-        if (res.ai_msg) CHAT.messages.push(res.ai_msg);
+        const pos = CHAT.messages.indexOf(msgObj);
+        if (pos !== -1) {
+          const replacement = [];
+          if (res.user_msg) replacement.push(res.user_msg);
+          if (res.ai_msg) replacement.push(res.ai_msg);
+          CHAT.messages.splice(pos, 1, ...replacement);
+        } else {
+          if (res.user_msg) CHAT.messages.push(res.user_msg);
+          if (res.ai_msg) CHAT.messages.push(res.ai_msg);
+        }
         if (res.stats) CHAT.stats = res.stats;
+        if (res.search_fallback_reason === 'quota') {
+          showToast('当前 API Key 无联网搜索配额，已直接按实时额度回答');
+        }
         CHAT.loaded = true;
       } catch (e) {
-        CHAT.messages = CHAT.messages.filter(m => m.id !== tempId);
-        showToast('发送失败: ' + e.message);
+        msgObj.failed = true;
+        msgObj.errMsg = (e && e.name === 'AbortError') ? '响应超时(22s)' : '网络中断';
+        showToast(msgObj.errMsg + '，消息已保留可点重试');
       } finally {
+        if (timer) clearTimeout(timer);
         CHAT.sending = false;
         document.getElementById('btn-chat-send').disabled = false;
         renderChat(true);
