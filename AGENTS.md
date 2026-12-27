@@ -4,7 +4,7 @@
 > **NEVER** commit personal emails, bank card numbers, transaction data, API keys, OAuth secrets, Google Drive folder/file IDs, or Apps Script Editor URLs here.
 >
 > **Full Private System Contract (Source of Truth)**:
-> Authorized household agents must read `CDW&LD/protocol/MY_FINANCE_CONTRACT.md` in the shared Google Drive space (or local `~/go/src/my_finance_apps_script/MY_FINANCE_CONTRACT.md`) for complete Script IDs, Drive Folder IDs, card cap rules, and backend deployment procedures.
+> Authorized household agents must read `CDW&LD/Finance/protocol/MY_FINANCE_CONTRACT.md` in the shared Google Drive space (or local `~/go/src/my_finance_apps_script/MY_FINANCE_CONTRACT.md`) for complete Script IDs, Drive Folder IDs, card cap rules, and backend deployment procedures.
 
 ## Module Split
 
