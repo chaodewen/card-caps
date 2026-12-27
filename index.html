@@ -547,7 +547,6 @@
         <div class="chat-hd-r">
           <button class="chat-mini-btn" id="btn-chat-deep" onclick="toggleChatDeep()" title="切到 Gemini 4 Helium 深度思考">深度</button>
           <button class="chat-mini-btn" id="btn-chat-web" onclick="toggleChatWeb()" title="查陌生商户 MCC 时开启">联网</button>
-          <button class="chat-mini-btn" id="btn-chat-compress" onclick="compressChatHistory()">压缩</button>
           <button class="chat-close" onclick="closeChat()">×</button>
         </div>
       </div>
@@ -562,7 +561,7 @@
   <div class="toast" id="toast"></div>
 
   <script>
-    const APP_VER = '20261227-v43';
+    const APP_VER = '20261227-v44';
     const CARD_MPD = {
       ld_uob_krisflyer_4064: '2.4 mpd',
       cdw_uob_ladys_5928: '4 mpd',
@@ -1314,9 +1313,6 @@
       if (CHAT.has_more) {
         html += '<button class="chat-more-btn" onclick="loadChatHistory(true)" ' + (CHAT.loading ? 'disabled' : '') + '>' + (CHAT.loading ? '加载中...' : '加载更早历史') + '</button>';
       }
-      if (CHAT.summary && CHAT.summary.text) {
-        html += '<details class="chat-sum-box"><summary>早期历史摘要（已折叠 ' + (CHAT.summary.covered_count || 0) + ' 条 · ' + esc(CHAT.summary.updated_at || '') + '）</summary><div class="chat-sum-txt">' + esc(CHAT.summary.text) + '</div></details>';
-      }
 
       if (!CHAT.messages.length && !CHAT.sending) {
         html += '<div class="chat-empty"><h4>问任何刷卡或消费问题</h4><p>已自动载入实时规则与 6 张卡最新余额</p><div class="chat-chips">';
@@ -1519,27 +1515,6 @@
         showToast('已更新分类与额度');
       } catch (e) {
         showToast('执行失败: ' + e.message);
-      }
-    }
-
-    async function compressChatHistory() {
-      const btn = document.getElementById('btn-chat-compress');
-      if (btn) { btn.disabled = true; btn.textContent = '压缩中...'; }
-      try {
-        const res = await postAction({ action: 'chat_compress' });
-        if (res.skipped) {
-          showToast(res.message || '暂无需压缩');
-        } else {
-          CHAT.summary = res.summary || CHAT.summary;
-          if (res.stats) CHAT.stats = res.stats;
-          saveChatCache();
-          renderChat(false);
-          showToast('已折叠 ' + (res.compressed_count || 0) + ' 条早期对话到摘要');
-        }
-      } catch (e) {
-        showToast('压缩失败: ' + e.message);
-      } finally {
-        if (btn) { btn.disabled = false; btn.textContent = '压缩'; }
       }
     }
 
