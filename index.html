@@ -181,24 +181,27 @@
     .bar-fill.over { background: var(--red); }
     .bar-fill.todo { background: var(--blue); }
     .bar-fill.inf { width: 100%; background: linear-gradient(90deg, #059669 0%, #34d399 65%, rgba(52,211,153,.14) 100%); }
-    .rule-box { margin-top: 7px; padding: 6px 9px; border-radius: 9px; font-size: 11.5px; line-height: 1.42; }
+    .rule-box { margin-top: 6px; padding: 6px 9px; border-radius: 9px; font-size: 11.5px; line-height: 1.42; }
     .rule-box.white { background: #f0fdf4; border: 1px solid #bbf7d0; border-left: 3px solid #10b981; color: #14532d; }
     .rule-box.black { background: #fff1f2; border: 1px solid #fecdd3; border-left: 3px solid #f43f5e; color: #881337; }
     .rule-hd { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; margin-bottom: 4px; }
     .rule-badge { display: inline-flex; align-items: center; gap: 2px; font-size: 10px; font-weight: 800; padding: 1px 6px; border-radius: 999px; color: #ffffff; letter-spacing: 0.01em; white-space: nowrap; }
     .rule-box.white .rule-badge { background: #059669; }
     .rule-box.black .rule-badge { background: #e11d48; }
-    .rule-note { font-size: 11px; font-weight: 600; opacity: .88; }
+    .rule-note { font-size: 11.5px; font-weight: 700; }
     .rule-ul { list-style: none; margin: 0; padding: 0; }
     .rule-ul li { position: relative; padding-left: 13px; margin-top: 2px; }
     .rule-ul li:first-child { margin-top: 0; }
     .rule-box.white .rule-ul li::before { content: "•"; position: absolute; left: 2px; top: 0; color: #059669; font-weight: 900; }
     .rule-box.black .rule-ul li::before { content: "✕"; position: absolute; left: 1px; top: 0.5px; color: #e11d48; font-size: 9.5px; font-weight: 800; }
+    .rule-hl { font-weight: 800; padding: 0 3px; border-radius: 4px; }
+    .rule-box.black .rule-hl { background: #ffe4e6; color: #be123c; }
+    .rule-box.white .rule-hl { background: #dcfce7; color: #047857; }
     .card.card-muted .bar-fill.inf { background: linear-gradient(90deg, #94a3b8 0%, #cbd5e1 65%, rgba(203,213,225,.18) 100%); }
     .card.card-muted .b-rem { color: #64748b; }
-    .card.card-muted .rule-box.black { background: #f8fafc; border-color: #e2e8f0; border-left-color: #94a3b8; color: #64748b; }
-    .card.card-muted .rule-box.black .rule-badge { background: #64748b; }
-    .card.card-muted .rule-box.black .rule-ul li::before { color: #64748b; }
+    .card.card-muted .rule-box.black, .card.card-muted .rule-box.white { background: #f8fafc; border-color: #e2e8f0; border-left-color: #94a3b8; color: #64748b; }
+    .card.card-muted .rule-box.black .rule-badge, .card.card-muted .rule-box.white .rule-badge { background: #64748b; }
+    .card.card-muted .rule-box.black .rule-ul li::before, .card.card-muted .rule-box.white .rule-ul li::before { color: #64748b; }
     .tx-drawer { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--line); display: none; }
     .tx-drawer.open { display: block; }
     .tx-empty { font-size: 12px; color: var(--muted); text-align: center; padding: 6px 0; }
@@ -335,7 +338,7 @@
   <div class="toast" id="toast"></div>
 
   <script>
-    const APP_VER = '20261227-v26';
+    const APP_VER = '20261227-v27';
     const CARD_MPD = {
       ld_uob_krisflyer_4064: '2.4 mpd',
       cdw_uob_ladys_5928: '4 mpd',
@@ -541,29 +544,50 @@
       renderFooter();
     }
 
+    function renderInlineHl(txt) {
+      return esc(txt).replace(/==([^=]+)==/g, '<span class="rule-hl">$1</span>');
+    }
+
     function renderRuleBlock(hint) {
-      const s = String(hint || '').trim();
-      if (!s) return '';
-      if (s.startsWith('W|') || s.startsWith('B|')) {
-        const isWhite = s.startsWith('W|');
-        const parts = s.slice(2).split('|').filter(Boolean);
-        const note = parts.shift() || '';
-        let h = '<div class="rule-box ' + (isWhite ? 'white' : 'black') + '">';
-        h += '<div class="rule-hd"><span class="rule-badge">' + (isWhite ? '✓ 白名单 · 仅限' : '✕ 黑名单 · 排除') + '</span>';
-        if (note) h += '<span class="rule-note">' + esc(note) + '</span>';
-        h += '</div>';
-        if (parts.length) {
-          h += '<ul class="rule-ul">';
-          parts.forEach(item => { h += '<li>' + esc(item) + '</li>'; });
-          h += '</ul>';
+      const raw = String(hint || '').trim();
+      if (!raw) return '';
+      const segs = raw.split('||').filter(Boolean);
+      let out = '';
+      segs.forEach(seg => {
+        const s = seg.trim();
+        if (s.startsWith('W|') || s.startsWith('B|')) {
+          const isWhite = s.startsWith('W|');
+          const parts = s.slice(2).split('|');
+          const note = (parts.shift() || '').trim();
+          const items = parts.filter(Boolean);
+          out += '<div class="rule-box ' + (isWhite ? 'white' : 'black') + '">';
+          out += '<div class="rule-hd"><span class="rule-badge">' + (isWhite ? '✓ 仅限' : '✕ 排除') + '</span>';
+          if (note) out += '<span class="rule-note">' + renderInlineHl(note) + '</span>';
+          out += '</div>';
+          if (items.length) {
+            out += '<ul class="rule-ul">';
+            items.forEach(item => { out += '<li>' + renderInlineHl(item) + '</li>'; });
+            out += '</ul>';
+          }
+          out += '</div>';
+        } else if (s.startsWith('CW|') || s.startsWith('CB|')) {
+          const isWhite = s.startsWith('CW|');
+          const items = s.slice(3).split('|').filter(Boolean);
+          out += '<div class="rule-box ' + (isWhite ? 'white' : 'black') + '">';
+          out += '<div class="rule-hd"><span class="rule-badge">' + (isWhite ? '✓ 易混淆·可用' : '✕ 易混淆·排除') + '</span></div>';
+          if (items.length) {
+            out += '<ul class="rule-ul">';
+            items.forEach(item => { out += '<li>' + renderInlineHl(item) + '</li>'; });
+            out += '</ul>';
+          }
+          out += '</div>';
+        } else if (s.startsWith('N|')) {
+          out += '<div class="b-sub"><span>' + renderInlineHl(s.slice(2)) + '</span></div>';
+        } else {
+          out += '<div class="b-sub"><span>' + renderInlineHl(s) + '</span></div>';
         }
-        h += '</div>';
-        return h;
-      }
-      if (s.startsWith('N|')) {
-        return '<div class="b-sub"><span>' + esc(s.slice(2)) + '</span></div>';
-      }
-      return '<div class="b-sub"><span>' + esc(s) + '</span></div>';
+      });
+      return out;
     }
 
     function renderCards() {
