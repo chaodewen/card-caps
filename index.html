@@ -181,6 +181,14 @@
     .bar-fill.over { background: var(--red); }
     .bar-fill.todo { background: var(--blue); }
     .bar-fill.inf { width: 100%; background: linear-gradient(90deg, #059669 0%, #34d399 65%, rgba(52,211,153,.14) 100%); }
+    .pay-bar { margin-top: 6px; padding: 4px 8px; border-radius: 8px; font-size: 11px; line-height: 1.35; display: flex; align-items: baseline; gap: 5px; }
+    .pay-bar.any { background: #f8fafc; border: 1px solid #e2e8f0; color: #475569; }
+    .pay-bar.strict { background: #fffbeb; border: 1px solid #fde68a; border-left: 3px solid #f59e0b; color: #92400e; font-weight: 700; }
+    .pay-tag { font-size: 10px; font-weight: 800; padding: 0.5px 5px; border-radius: 4px; white-space: nowrap; flex-shrink: 0; }
+    .pay-bar.any .pay-tag { background: #e2e8f0; color: #475569; }
+    .pay-bar.strict .pay-tag { background: #d97706; color: #ffffff; }
+    .card.card-muted .pay-bar { background: #f8fafc; border-color: #e2e8f0; border-left-color: #cbd5e1; color: #94a3b8; }
+    .card.card-muted .pay-tag { background: #e2e8f0; color: #64748b; }
     .rule-box { margin-top: 6px; padding: 6px 9px; border-radius: 9px; font-size: 11.5px; line-height: 1.42; }
     .rule-box.white { background: #f0fdf4; border: 1px solid #bbf7d0; border-left: 3px solid #10b981; color: #14532d; }
     .rule-box.black { background: #fff1f2; border: 1px solid #fecdd3; border-left: 3px solid #f43f5e; color: #881337; }
@@ -338,7 +346,7 @@
   <div class="toast" id="toast"></div>
 
   <script>
-    const APP_VER = '20261227-v28';
+    const APP_VER = '20261227-v29';
     const CARD_MPD = {
       ld_uob_krisflyer_4064: '2.4 mpd',
       cdw_uob_ladys_5928: '4 mpd',
@@ -555,13 +563,18 @@
       let out = '';
       segs.forEach(seg => {
         const s = seg.trim();
-        if (s.startsWith('W|') || s.startsWith('B|')) {
-          const isWhite = s.startsWith('W|');
-          const parts = s.slice(2).split('|');
+        if (s.startsWith('P|') || s.startsWith('PW|')) {
+          const isStrict = s.startsWith('PW|');
+          const txt = s.slice(isStrict ? 3 : 2).trim();
+          out += '<div class="pay-bar ' + (isStrict ? 'strict' : 'any') + '"><span class="pay-tag">付款方式</span><span>' + renderInlineHl(txt) + '</span></div>';
+        } else if (s.startsWith('WA|') || s.startsWith('W|') || s.startsWith('B|')) {
+          const isApply = s.startsWith('WA|');
+          const isWhite = isApply || s.startsWith('W|');
+          const parts = s.slice(isApply ? 3 : 2).split('|');
           const note = (parts.shift() || '').trim();
           const items = parts.filter(Boolean);
           out += '<div class="rule-box ' + (isWhite ? 'white' : 'black') + '">';
-          out += '<div class="rule-hd"><span class="rule-badge">' + (isWhite ? '✓ 仅限' : '✕ 排除') + '</span>';
+          out += '<div class="rule-hd"><span class="rule-badge">' + (isApply ? '✓ 适用' : (isWhite ? '✓ 仅限' : '✕ 排除')) + '</span>';
           if (note) out += '<span class="rule-note">' + renderInlineHl(note) + '</span>';
           out += '</div>';
           if (items.length) {
