@@ -50,8 +50,18 @@
     .app-mini-icon { width: 24px; height: 24px; border-radius: 6px; object-fit: cover; }
     .month { font-size: 12px; font-weight: 600; color: var(--muted); background: #e2e8f0; padding: 2px 7px; border-radius: 999px; }
     .meta { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
-    .btn-icon { border: 1px solid var(--line); background: #fff; color: var(--ink); border-radius: 8px; padding: 4px 9px; font-size: 12px; font-weight: 600; cursor: pointer; }
-    .btn-icon:disabled { opacity: .5; }
+    #hdr-updated { transition: color .3s ease, background .3s ease; padding: 2px 5px; border-radius: 6px; }
+    #hdr-updated.flash { color: var(--green); background: var(--green-bg); font-weight: 600; }
+    .btn-icon { display: inline-flex; align-items: center; gap: 4px; border: 1px solid var(--line); background: #fff; color: var(--ink); border-radius: 8px; padding: 4px 9px; font-size: 12px; font-weight: 600; cursor: pointer; transition: transform .12s ease, background .15s ease; }
+    .btn-icon:active { transform: scale(.94); background: #f1f5f9; }
+    .btn-icon:disabled { opacity: .7; cursor: default; }
+    .ico-spin { width: 13px; height: 13px; display: inline-block; flex-shrink: 0; }
+    .btn-icon.spinning .ico-spin { animation: spin .75s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .content-area { transition: opacity .22s ease, transform .22s ease; }
+    .content-area.syncing { opacity: .48; transform: scale(.992); pointer-events: none; }
+    .content-area.just-synced { animation: contentPop .38s ease; }
+    @keyframes contentPop { 0% { opacity: .65; transform: translateY(4px); } 100% { opacity: 1; transform: translateY(0); } }
     .hint-bar { background: #eef2ff; color: #312e81; border-radius: 12px; padding: 8px 10px; margin-bottom: 10px; font-size: 12px; line-height: 1.5; }
     .hint-list { margin: 0; padding-left: 14px; }
     .hint-list li { margin: 2px 0; }
@@ -154,7 +164,10 @@
         </div>
         <div class="meta">
           <span id="hdr-updated"></span>
-          <button class="btn-icon" id="btn-refresh" onclick="doRefresh(true)">刷新</button>
+          <button class="btn-icon" id="btn-refresh" onclick="doRefresh(true)">
+            <svg class="ico-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
+            <span id="btn-refresh-txt">刷新</span>
+          </button>
         </div>
       </div>
       <div class="hint-bar" id="hdr-hint">
@@ -163,9 +176,11 @@
           <li><strong>新币</strong> → 按 <strong>①→⑥</strong> 顺序，适用且有余量就用</li>
         </ul>
       </div>
-      <div id="cards-root"></div>
-      <div id="uncapped-root"></div>
-      <div id="misused-root"></div>
+      <div class="content-area" id="content-area">
+        <div id="cards-root"></div>
+        <div id="uncapped-root"></div>
+        <div id="misused-root"></div>
+      </div>
       <div class="foot-note" id="foot-root"></div>
     </div>
   </div>
@@ -181,6 +196,7 @@
   <div class="toast" id="toast"></div>
 
   <script>
+    const APP_VER = '20261227-v5';
     const GOOGLE_CLIENT_ID = '774625864341-e06ujpjep32esrqh79icca5dlua4kdih.apps.googleusercontent.com';
     const API_URL = 'https://script.google.com/macros/s/AKfycbwEth4P1bfqNP3zJ3JP7GIJObEg3cErVHsqiQShOOVXv4v0cxzSCRvSgjW_midIQnYrNw/exec';
     const SESS_KEY = 'my_finance_session_v4';
@@ -275,13 +291,37 @@
       }
     }
 
+    async function checkNewAppVersion() {
+      try {
+        const r = await fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' });
+        if (!r.ok) return false;
+        const txt = await r.text();
+        const m = txt.match(/const APP_VER = '([^']+)'/);
+        return Boolean(m && m[1] && m[1] !== APP_VER);
+      } catch (e) {
+        return false;
+      }
+    }
+
     async function doRefresh(force) {
       if (!SESSION) { showLogin(''); return; }
       const btn = document.getElementById('btn-refresh');
-      if (btn) { btn.disabled = true; btn.textContent = '...'; }
+      const btnTxt = document.getElementById('btn-refresh-txt');
+      const area = document.getElementById('content-area');
+      const upd = document.getElementById('hdr-updated');
+      if (btn) {
+        btn.disabled = true;
+        btn.classList.add('spinning');
+      }
+      if (btnTxt) btnTxt.textContent = force ? '同步中' : '...';
+      if (force && area) {
+        area.classList.remove('just-synced');
+        area.classList.add('syncing');
+      }
       try {
-        const url = API_URL + '?s=' + encodeURIComponent(SESSION) + '&format=json' + (force ? '&refresh=1' : '');
-        const resp = await fetch(url, { method: 'GET', redirect: 'follow' });
+        const verPromise = force ? checkNewAppVersion() : Promise.resolve(false);
+        const url = API_URL + '?s=' + encodeURIComponent(SESSION) + '&format=json' + (force ? '&refresh=1&t=' + Date.now() : '');
+        const resp = await fetch(url, { method: 'GET', redirect: 'follow', cache: 'no-store' });
         const data = await resp.json();
         if (data.error === 'unauthorized' || data.ok === false) {
           logout();
@@ -291,12 +331,37 @@
         STATE = data;
         try { localStorage.setItem(DATA_KEY, JSON.stringify(data)); } catch (e) {}
         render();
-        if (force) showToast('已刷新');
+        if (force) {
+          const hasNewVer = await verPromise;
+          if (hasNewVer) {
+            showToast('发现新版本界面，正在更新...');
+            setTimeout(() => location.replace(location.pathname + '?v=' + Date.now()), 550);
+            return;
+          }
+          if (area) {
+            area.classList.remove('syncing');
+            void area.offsetWidth;
+            area.classList.add('just-synced');
+          }
+          if (upd) {
+            upd.classList.remove('flash');
+            void upd.offsetWidth;
+            upd.classList.add('flash');
+            setTimeout(() => upd.classList.remove('flash'), 1400);
+          }
+          const n = Number(data.synced_new) || 0;
+          showToast(n > 0 ? ('已同步 ' + n + ' 笔新消费') : ('已是最新 · ' + (data.updated_at || '').slice(6)));
+        }
       } catch (err) {
         if (!STATE) showLogin('无法连接服务，请重试');
         else showToast('同步失败，当前显示本地缓存');
       } finally {
-        if (btn) { btn.disabled = false; btn.textContent = '刷新'; }
+        if (area) area.classList.remove('syncing');
+        if (btn) {
+          btn.disabled = false;
+          btn.classList.remove('spinning');
+        }
+        if (btnTxt) btnTxt.textContent = '刷新';
       }
     }
 
