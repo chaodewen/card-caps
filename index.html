@@ -538,7 +538,7 @@
   <div class="toast" id="toast"></div>
 
   <script>
-    const APP_VER = '20261227-v36';
+    const APP_VER = '20261227-v37';
     const CARD_MPD = {
       ld_uob_krisflyer_4064: '2.4 mpd',
       cdw_uob_ladys_5928: '4 mpd',
@@ -851,7 +851,7 @@
         } else {
           txList.slice(0, 20).forEach((tx, tIdx) => {
             const pillCls = tx.bucket === 'pending' ? 'pending' : (tx.source === 'gemini' ? 'ai' : '');
-            const aiMark = tx.source === 'gemini' ? 'AI·' : '';
+            const aiMark = tx.source === 'gemini' ? '[AI归类] ' : '';
             const risk = tx.month_end_risk ? '<span class="risk">月末跨月?</span>' : '';
             const dtDisp = (tx.post_date || tx.trans_date || '').slice(5) + (tx.tx_time ? ' ' + tx.tx_time : '');
             html += '<div class="tx-row"><div class="tx-left"><div class="tx-m">' + esc(tx.merchant) + '</div><div class="tx-d"><span>' + esc(dtDisp) + '</span>' + risk + '</div></div>';
@@ -911,24 +911,11 @@
       root.innerHTML = html;
     }
 
-    function copyGeminiUrl() {
-      if (!STATE || !STATE.feed_key) { showToast('请先点右上角刷新'); return; }
-      const url = API_URL + '?feed=' + encodeURIComponent(STATE.feed_key);
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(url).then(() => showToast('已复制脱敏汇总链接，可直接发给 Gemini')).catch(() => prompt('复制此链接发给 Gemini（仅含额度，无明细）：', url));
-      } else {
-        prompt('复制此链接发给 Gemini（仅含额度，无明细）：', url);
-      }
-    }
-
     function renderFooter() {
       const pendingCount = (STATE.pending || []).length;
       const parts = [];
       if (pendingCount > 0 && STATE.gemini_configured) {
         parts.push('<span>后台待 AI 归类 ' + pendingCount + ' 笔</span><button class="foot-link" id="btn-ai" onclick="runGemini()">立即归类</button>');
-      }
-      if (STATE && STATE.feed_key) {
-        parts.push('<button class="foot-link" onclick="copyGeminiUrl()">复制 Gemini 链接</button>');
       }
       parts.push('<button class="foot-link" style="color:var(--muted)" onclick="logout()">退出登录</button>');
       document.getElementById('foot-root').innerHTML = parts.join('<span>·</span>');
