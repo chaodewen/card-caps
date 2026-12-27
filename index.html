@@ -1,0 +1,447 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="刷卡额度">
+  <meta name="theme-color" content="#f5f6f8">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230f172a'/%3E%3Crect x='10' y='19' width='44' height='26' rx='5' fill='%2310b981'/%3E%3Crect x='10' y='25' width='44' height='5' fill='%23064e3b'/%3E%3Crect x='15' y='35' width='12' height='4' rx='2' fill='%23ecfdf5'/%3E%3C/svg%3E">
+  <title>家庭刷卡额度</title>
+  <style>
+    :root {
+      --bg: #f5f6f8;
+      --card: #ffffff;
+      --ink: #0f172a;
+      --muted: #64748b;
+      --line: #e2e8f0;
+      --green: #059669;
+      --green-bg: #ecfdf5;
+      --amber: #d97706;
+      --amber-bg: #fffbeb;
+      --red: #dc2626;
+      --red-bg: #fef2f2;
+      --blue: #2563eb;
+      --blue-bg: #eff6ff;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Helvetica Neue", sans-serif;
+      font-size: 14px;
+      line-height: 1.4;
+      padding-top: env(safe-area-inset-top);
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+    .wrap { max-width: 480px; margin: 0 auto; padding: 12px 12px 28px; }
+    .top { display: flex; align-items: center; justify-content: space-between; padding: 4px 2px 10px; }
+    .title { font-size: 18px; font-weight: 700; letter-spacing: -0.01em; display: flex; align-items: center; gap: 6px; }
+    .month { font-size: 12px; font-weight: 600; color: var(--muted); background: #e2e8f0; padding: 2px 7px; border-radius: 999px; }
+    .meta { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
+    .btn-icon { border: 1px solid var(--line); background: #fff; color: var(--ink); border-radius: 8px; padding: 4px 9px; font-size: 12px; font-weight: 600; cursor: pointer; }
+    .btn-icon:disabled { opacity: .5; }
+    .hint-bar { background: #eef2ff; color: #3730a3; border-radius: 10px; padding: 8px 11px; margin-bottom: 10px; font-size: 12px; font-weight: 600; line-height: 1.45; }
+    .card { background: var(--card); border-radius: 14px; padding: 13px 14px; margin-bottom: 10px; box-shadow: 0 1px 2px rgba(15,23,42,.05); border: 1px solid rgba(226,232,240,.85); }
+    .card-head { display: flex; align-items: center; justify-content: space-between; cursor: pointer; user-select: none; }
+    .card-name { font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 6px; }
+    .rank { display: inline-flex; align-items: center; justify-content: center; width: 19px; height: 19px; border-radius: 999px; background: #0f172a; color: #fff; font-size: 11px; font-weight: 700; flex-shrink: 0; }
+    .tag-owner { font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 5px; background: #f1f5f9; color: #475569; }
+    .tag-owner.ld { background: #fdf2f8; color: #be185d; }
+    .tag-stale { font-size: 11px; color: var(--amber); background: var(--amber-bg); padding: 1px 6px; border-radius: 5px; font-weight: 600; }
+    .chev { font-size: 12px; color: var(--muted); margin-left: 4px; }
+    .bucket { margin-top: 10px; }
+    .bucket.threshold { padding-top: 8px; border-top: 1px dashed var(--line); }
+    .b-row { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+    .b-label { font-size: 13px; font-weight: 600; color: #1e293b; }
+    .b-cycle { font-size: 11px; color: var(--muted); margin-left: 4px; font-weight: 400; }
+    .b-rem { font-size: 15px; font-weight: 800; white-space: nowrap; }
+    .b-rem.ok { color: var(--green); }
+    .b-rem.warn { color: var(--amber); }
+    .b-rem.over { color: var(--red); }
+    .b-rem.todo { color: var(--blue); }
+    .b-sub { display: flex; align-items: center; justify-content: space-between; font-size: 11.5px; color: var(--muted); margin-top: 2px; gap: 8px; }
+    .bar { height: 6px; background: #eef2f7; border-radius: 999px; overflow: hidden; margin-top: 5px; }
+    .bar-fill { height: 100%; border-radius: 999px; transition: width .25s ease; }
+    .bar-fill.ok { background: var(--green); }
+    .bar-fill.warn { background: var(--amber); }
+    .bar-fill.over { background: var(--red); }
+    .bar-fill.todo { background: var(--blue); }
+    .tx-drawer { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--line); display: none; }
+    .tx-drawer.open { display: block; }
+    .tx-empty { font-size: 12px; color: var(--muted); text-align: center; padding: 6px 0; }
+    .tx-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 0; border-bottom: 1px solid #f1f5f9; font-size: 12.5px; }
+    .tx-row:last-child { border-bottom: none; }
+    .tx-left { min-width: 0; flex: 1; }
+    .tx-m { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .tx-d { font-size: 11px; color: var(--muted); display: flex; align-items: center; gap: 5px; margin-top: 1px; }
+    .tx-right { text-align: right; white-space: nowrap; display: flex; align-items: center; gap: 6px; }
+    .tx-amt { font-weight: 700; font-variant-numeric: tabular-nums; }
+    .pill { font-size: 11px; padding: 2px 7px; border-radius: 999px; border: 1px solid var(--line); background: #f8fafc; color: #334155; cursor: pointer; font-weight: 600; }
+    .pill.pending { background: var(--amber-bg); color: var(--amber); border-color: #fde68a; }
+    .pill.ai { border-color: #bfdbfe; background: var(--blue-bg); color: var(--blue); }
+    .risk { font-size: 10px; color: var(--amber); background: var(--amber-bg); padding: 0 4px; border-radius: 4px; }
+    .pending-box { background: #fffbeb; border: 1px solid #fde68a; border-radius: 14px; padding: 12px 13px; margin-bottom: 10px; }
+    .pending-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+    .pending-title { font-size: 14px; font-weight: 700; color: #92400e; }
+    .p-item { background: #fff; border-radius: 10px; padding: 10px; margin-top: 8px; border: 1px solid #fef3c7; }
+    .p-top { display: flex; justify-content: space-between; font-weight: 600; font-size: 13px; gap: 8px; }
+    .p-meta { font-size: 11.5px; color: var(--muted); margin-top: 2px; word-break: break-word; }
+    .p-btns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .p-btn { border: 1px solid var(--line); background: #f8fafc; color: var(--ink); border-radius: 8px; padding: 5px 10px; font-size: 12px; font-weight: 600; cursor: pointer; }
+    .p-btn:active { background: #e2e8f0; }
+    .p-learn { display: inline-flex; align-items: center; gap: 4px; font-size: 11.5px; color: var(--muted); margin-top: 6px; }
+    .uncapped { background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 12px; padding: 10px 13px; margin-top: 4px; font-size: 12.5px; color: #334155; }
+    .uncapped strong { color: var(--ink); }
+    .uncapped .sub { font-size: 11.5px; color: var(--muted); margin-top: 4px; padding-left: 25px; }
+    .misused-box { background: #fff; border: 1px solid #fecaca; border-radius: 14px; padding: 12px 13px; margin-top: 10px; }
+    .misused-head { display: flex; align-items: center; justify-content: space-between; }
+    .misused-title { font-size: 13.5px; font-weight: 700; color: #b91c1c; }
+    .misused-sub { font-size: 11.5px; color: #dc2626; font-weight: 600; }
+    .m-row { padding: 8px 0; border-top: 1px solid #fee2e2; font-size: 12.5px; }
+    .m-row:first-of-type { margin-top: 8px; }
+    .m-top { display: flex; justify-content: space-between; gap: 8px; font-weight: 600; }
+    .m-why { font-size: 11.5px; color: #991b1b; margin-top: 2px; }
+    .m-fix { font-size: 11.5px; color: #059669; margin-top: 1px; font-weight: 600; }
+    .m-more { width: 100%; margin-top: 6px; padding: 6px; border: 1px dashed #fca5a5; background: #fef2f2; color: #b91c1c; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer; }
+    .setup-box { background: #fff; border-radius: 14px; padding: 18px; border: 1px solid var(--line); margin-top: 24px; }
+    .setup-box h3 { margin: 0 0 8px; font-size: 16px; }
+    .setup-box p { margin: 0 0 12px; font-size: 12.5px; color: var(--muted); }
+    .setup-box input { width: 100%; padding: 9px 10px; border: 1px solid var(--line); border-radius: 8px; font-size: 13px; margin-bottom: 10px; }
+    .setup-box button { width: 100%; padding: 10px; border: 0; border-radius: 8px; background: #0f172a; color: #fff; font-weight: 600; font-size: 14px; cursor: pointer; }
+    .modal-bg { position: fixed; inset: 0; background: rgba(15,23,42,.4); display: none; align-items: flex-end; justify-content: center; z-index: 50; }
+    .modal-bg.open { display: flex; }
+    .modal { background: #fff; width: 100%; max-width: 480px; border-radius: 16px 16px 0 0; padding: 16px 16px 26px; }
+    .modal h4 { margin: 0 0 6px; font-size: 15px; }
+    .toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: #0f172a; color: #fff; padding: 8px 14px; border-radius: 999px; font-size: 12.5px; display: none; z-index: 60; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top">
+      <div class="title">家庭刷卡额度 <span class="month" id="hdr-month"></span></div>
+      <div class="meta">
+        <span id="hdr-updated"></span>
+        <button class="btn-icon" id="btn-refresh" onclick="doRefresh(true)">刷新</button>
+      </div>
+    </div>
+    <div id="setup-root"></div>
+    <div id="app-root" style="display:none">
+      <div class="hint-bar" id="hdr-hint"></div>
+      <div id="pending-root"></div>
+      <div id="cards-root"></div>
+      <div id="uncapped-root"></div>
+      <div id="misused-root"></div>
+    </div>
+  </div>
+
+  <div class="modal-bg" id="modal-bg" onclick="if(event.target===this)closeModal()">
+    <div class="modal">
+      <h4 id="m-title"></h4>
+      <div class="p-meta" id="m-sub"></div>
+      <div class="p-btns" id="m-btns"></div>
+      <label class="p-learn"><input type="checkbox" id="m-learn" checked> 记住该商户，以后自动归类</label>
+    </div>
+  </div>
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const CFG_KEY = 'card_caps_cfg_v1';
+    const DATA_KEY = 'card_caps_data_v1';
+    let CFG = null;
+    let STATE = null;
+    const OPEN_CARDS = {};
+    let SHOW_ALL_MISUSED = false;
+    let MODAL_TX = null;
+
+    function esc(s) {
+      return String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+    function fmt(n) {
+      const v = Number(n) || 0;
+      return (v % 1 === 0)
+        ? v.toLocaleString('en-US')
+        : v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.style.display = 'block';
+      clearTimeout(t._tm);
+      t._tm = setTimeout(() => { t.style.display = 'none'; }, 2200);
+    }
+
+    function parseConfig() {
+      const hash = (location.hash || '').replace(/^#/, '');
+      if (hash) {
+        const p = new URLSearchParams(hash);
+        const api = (p.get('api') || '').trim();
+        const k = (p.get('k') || '').trim();
+        if (api && k) {
+          const cfg = { api, k };
+          try { localStorage.setItem(CFG_KEY, JSON.stringify(cfg)); } catch (e) {}
+          return cfg;
+        }
+      }
+      try {
+        const saved = localStorage.getItem(CFG_KEY);
+        if (saved) return JSON.parse(saved);
+      } catch (e) {}
+      return null;
+    }
+
+    function apiBaseUrl() {
+      if (!CFG) return '';
+      if (/^https?:\/\//i.test(CFG.api)) return CFG.api;
+      return 'https://script.google.com/macros/s/' + encodeURIComponent(CFG.api) + '/exec';
+    }
+
+    function saveManualConfig() {
+      const api = (document.getElementById('in-api').value || '').trim();
+      const k = (document.getElementById('in-key').value || '').trim();
+      if (!api || !k) { showToast('请填写完整参数'); return; }
+      CFG = { api, k };
+      try { localStorage.setItem(CFG_KEY, JSON.stringify(CFG)); } catch (e) {}
+      document.getElementById('setup-root').innerHTML = '';
+      doRefresh(false);
+    }
+
+    function showSetup() {
+      document.getElementById('app-root').style.display = 'none';
+      document.getElementById('setup-root').innerHTML =
+        '<div class="setup-box">' +
+        '<h3>需要专属访问链接</h3>' +
+        '<p>本页面不含任何个人数据。请使用家庭专属链接打开，或在下方填入配置（仅保存在本机浏览器）。</p>' +
+        '<input id="in-api" placeholder="Deployment ID 或完整 Web App URL">' +
+        '<input id="in-key" placeholder="访问密钥 (k)" type="password">' +
+        '<button onclick="saveManualConfig()">保存并进入</button>' +
+        '</div>';
+    }
+
+    async function doRefresh(force) {
+      if (!CFG) { showSetup(); return; }
+      const btn = document.getElementById('btn-refresh');
+      btn.disabled = true;
+      btn.textContent = '...';
+      try {
+        const url = apiBaseUrl() + '?k=' + encodeURIComponent(CFG.k) + '&format=json' + (force ? '&refresh=1' : '');
+        const resp = await fetch(url, { method: 'GET', redirect: 'follow' });
+        const text = await resp.text();
+        let data;
+        try { data = JSON.parse(text); } catch (e) { throw new Error('密钥无效或服务未授权'); }
+        if (data.error) throw new Error(data.error);
+        STATE = data;
+        try { localStorage.setItem(DATA_KEY, JSON.stringify(data)); } catch (e) {}
+        render();
+        if (force) showToast('已刷新');
+      } catch (err) {
+        showToast('同步失败: ' + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '刷新';
+      }
+    }
+
+    async function postAction(bodyObj) {
+      const resp = await fetch(apiBaseUrl(), {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(Object.assign({ k: CFG.k }, bodyObj)),
+        redirect: 'follow',
+      });
+      const res = await resp.json();
+      if (!res.ok) throw new Error(res.error || '操作失败');
+      return res;
+    }
+
+    function render() {
+      if (!STATE) return;
+      document.getElementById('setup-root').innerHTML = '';
+      document.getElementById('app-root').style.display = 'block';
+      document.getElementById('hdr-month').textContent = STATE.month || '';
+      document.getElementById('hdr-updated').textContent = '更新 ' + (STATE.updated_at || '');
+      document.getElementById('hdr-hint').textContent = STATE.waterfall_hint || '从上到下找卡，命中且有余量就刷';
+      renderPending();
+      renderCards();
+      renderUncapped();
+      renderMisused();
+    }
+
+    function renderPending() {
+      const root = document.getElementById('pending-root');
+      const list = STATE.pending || [];
+      if (!list.length) { root.innerHTML = ''; return; }
+      const aiBtn = STATE.gemini_configured ? '<button class="btn-icon" id="btn-ai" onclick="runGemini()">AI 识别</button>' : '';
+      let html = '<div class="pending-box"><div class="pending-head"><div class="pending-title">待确认消费（' + list.length + ' 笔）</div>' + aiBtn + '</div>';
+      list.forEach((tx, idx) => {
+        const card = (STATE.cards || []).find(c => c.account_id === tx.account_id);
+        const opts = (card && card.options) || [];
+        html += '<div class="p-item"><div class="p-top"><span>' + esc(tx.merchant) + '</span><span>S$' + fmt(tx.amount_sgd) + '</span></div>';
+        html += '<div class="p-meta">' + esc(tx.trans_date.slice(5)) + ' · ' + esc(tx.card_name) + (tx.source_tier === 'email_realtime_raw' ? ' · ' + esc((tx.desc_short || '').slice(0, 90)) : '') + '</div>';
+        html += '<div class="p-btns">';
+        opts.forEach(o => { html += '<button class="p-btn" onclick="pickPending(' + idx + ',\'' + esc(o.key) + '\')">' + esc(o.label) + '</button>'; });
+        html += '</div><label class="p-learn"><input type="checkbox" id="pl-' + idx + '" ' + (tx.source_tier === 'email_realtime_raw' ? '' : 'checked') + '> 记住该商户</label></div>';
+      });
+      html += '</div>';
+      root.innerHTML = html;
+    }
+
+    function renderCards() {
+      const root = document.getElementById('cards-root');
+      let html = '';
+      (STATE.cards || []).forEach((c, idx) => {
+        const isOpen = Boolean(OPEN_CARDS[c.account_id]);
+        const stale = c.is_stale ? '<span class="tag-stale">数据至 ' + esc((c.live_through || '').slice(5)) + '</span>' : '';
+        html += '<div class="card"><div class="card-head" onclick="toggleCard(\'' + esc(c.account_id) + '\')">';
+        html += '<div class="card-name"><span class="rank">' + (idx + 1) + '</span><span class="tag-owner ' + esc(c.owner) + '">' + (c.owner === 'ld' ? '老婆' : '我') + '</span>' + esc(c.card_name.replace(/^(CDW|LD)\s+/, '')) + '</div>';
+        html += '<div>' + stale + '<span class="chev">' + (isOpen ? '▴' : '▾') + '</span></div></div>';
+        (c.buckets || []).forEach(b => {
+          if (b.is_threshold && b.remaining_sgd <= 0) {
+            html += '<div class="bucket threshold"><div class="b-row"><span class="b-label" style="font-size:12px;color:var(--muted)">' + esc(b.bucket_label) + '</span><span class="b-rem ok" style="font-size:12.5px">✓ 已达标</span></div></div>';
+            return;
+          }
+          let cls = 'ok', remText = '';
+          if (b.is_threshold) { cls = 'todo'; remText = '还差 S$' + fmt(b.remaining_sgd); }
+          else if (b.remaining_sgd <= 0) { cls = 'over'; remText = '已超 S$' + fmt(Math.abs(b.remaining_sgd)); }
+          else if (b.pct >= 80) { cls = 'warn'; remText = '仅剩 S$' + fmt(b.remaining_sgd); }
+          else { cls = 'ok'; remText = '剩 S$' + fmt(b.remaining_sgd); }
+          html += '<div class="bucket ' + (b.is_threshold ? 'threshold' : '') + '">';
+          html += '<div class="b-row"><div><span class="b-label">' + esc(b.bucket_label) + '</span><span class="b-cycle">' + esc(b.cycle_label) + '</span></div><div class="b-rem ' + cls + '">' + remText + '</div></div>';
+          html += '<div class="b-sub"><span>' + esc(b.usage_hint) + '</span><span style="white-space:nowrap">S$' + fmt(b.used_sgd) + ' / ' + fmt(b.cap_sgd) + '</span></div>';
+          html += '<div class="bar"><div class="bar-fill ' + cls + '" style="width:' + b.pct + '%"></div></div></div>';
+        });
+        html += '<div class="tx-drawer ' + (isOpen ? 'open' : '') + '">';
+        if (!c.txs || !c.txs.length) {
+          html += '<div class="tx-empty">当前周期暂无记录</div>';
+        } else {
+          c.txs.slice(0, 20).forEach((tx, tIdx) => {
+            const pillCls = tx.bucket === 'pending' ? 'pending' : (tx.source === 'gemini' ? 'ai' : '');
+            const aiMark = tx.source === 'gemini' ? 'AI·' : '';
+            const risk = tx.month_end_risk ? '<span class="risk">月末跨月?</span>' : '';
+            html += '<div class="tx-row"><div class="tx-left"><div class="tx-m">' + esc(tx.merchant) + '</div><div class="tx-d"><span>' + esc((tx.post_date || tx.trans_date).slice(5)) + '</span>' + risk + '</div></div>';
+            html += '<div class="tx-right"><button class="pill ' + pillCls + '" onclick="openModal(\'' + esc(c.account_id) + '\',' + tIdx + ')">' + aiMark + esc(tx.bucket_label) + '</button><span class="tx-amt">S$' + fmt(tx.amount_sgd) + '</span></div></div>';
+          });
+        }
+        html += '</div></div>';
+      });
+      root.innerHTML = html;
+    }
+
+    function renderUncapped() {
+      const list = STATE.uncapped || [];
+      const root = document.getElementById('uncapped-root');
+      if (!list.length) { root.innerHTML = ''; return; }
+      const startNum = (STATE.cards || []).length + 1;
+      const items = list.map((u, i) =>
+        '<div style="display:flex;align-items:flex-start;gap:6px"><span class="rank" style="margin-top:1px">' + (startNum + i) + '</span>' +
+        '<div><strong>' + esc(u.card_name) + '</strong>（' + esc(u.bucket_label) + '）：' + esc(u.usage_hint) + '</div></div>'
+      ).join('');
+      root.innerHTML = '<div class="uncapped">' + items + '<div class="sub">农行精粹白：仅境外返现 ≥3% 活动时启用</div></div>';
+    }
+
+    function renderMisused() {
+      const list = STATE.misused || [];
+      const root = document.getElementById('misused-root');
+      if (!list.length) {
+        root.innerHTML = '<div class="uncapped" style="margin-top:10px;border-color:#a7f3d0;background:#ecfdf5;color:#065f46">当月暂无刷错记录</div>';
+        return;
+      }
+      const shown = SHOW_ALL_MISUSED ? list : list.slice(0, 5);
+      let html = '<div class="misused-box"><div class="misused-head"><div class="misused-title">当月刷错记录（' + list.length + ' 笔）</div><div class="misused-sub">涉及 S$' + fmt(STATE.misused_total_sgd) + '</div></div>';
+      shown.forEach(m => {
+        const shortCard = m.card_name.replace(/^(CDW|LD)\s+/, '');
+        html += '<div class="m-row"><div class="m-top"><span>' + esc((m.date || '').slice(5)) + ' · ' + esc(m.merchant) + '</span><span>S$' + fmt(m.amount_sgd) + '</span></div>';
+        html += '<div class="m-why">实刷 ' + (m.owner === 'ld' ? '老婆' : '我') + ' ' + esc(shortCard) + ' · ' + esc(m.reason) + '</div>';
+        html += '<div class="m-fix">→ ' + esc(m.suggest) + '</div></div>';
+      });
+      if (list.length > 5) {
+        html += '<button class="m-more" onclick="SHOW_ALL_MISUSED=!SHOW_ALL_MISUSED;renderMisused()">' + (SHOW_ALL_MISUSED ? '收起' : '展开全部 ' + list.length + ' 笔') + '</button>';
+      }
+      html += '</div>';
+      root.innerHTML = html;
+    }
+
+    function toggleCard(id) { OPEN_CARDS[id] = !OPEN_CARDS[id]; renderCards(); }
+
+    function pickPending(idx, bucketKey) {
+      const tx = STATE.pending[idx];
+      if (!tx) return;
+      const cb = document.getElementById('pl-' + idx);
+      submitClassify(tx, bucketKey, cb ? cb.checked : false);
+    }
+
+    function openModal(accId, tIdx) {
+      const card = (STATE.cards || []).find(c => c.account_id === accId);
+      if (!card || !card.txs[tIdx]) return;
+      const tx = card.txs[tIdx];
+      MODAL_TX = tx;
+      document.getElementById('m-title').textContent = tx.merchant + ' · S$' + fmt(tx.amount_sgd);
+      document.getElementById('m-sub').textContent = tx.trans_date + ' · ' + tx.card_name + (tx.source_tier === 'email_realtime_raw' ? ' | ' + (tx.desc_short || '').slice(0, 120) : '');
+      document.getElementById('m-learn').checked = (tx.source_tier !== 'email_realtime_raw');
+      let b = '';
+      (card.options || []).forEach(o => { b += '<button class="p-btn" onclick="confirmModal(\'' + esc(o.key) + '\')">' + esc(o.label) + '</button>'; });
+      document.getElementById('m-btns').innerHTML = b;
+      document.getElementById('modal-bg').classList.add('open');
+    }
+
+    function closeModal() { document.getElementById('modal-bg').classList.remove('open'); MODAL_TX = null; }
+
+    function confirmModal(bucketKey) {
+      if (!MODAL_TX) return;
+      const tx = MODAL_TX;
+      const learn = document.getElementById('m-learn').checked;
+      closeModal();
+      submitClassify(tx, bucketKey, learn);
+    }
+
+    async function submitClassify(tx, bucketKey, learn) {
+      showToast('保存中...');
+      try {
+        const res = await postAction({
+          action: 'classify',
+          tx_id: tx.tx_id,
+          account_id: tx.account_id,
+          bucket_key: bucketKey,
+          merchant: tx.merchant,
+          learn: learn,
+        });
+        STATE = res.data;
+        try { localStorage.setItem(DATA_KEY, JSON.stringify(STATE)); } catch (e) {}
+        render();
+        showToast('已更新额度');
+      } catch (e) {
+        showToast('保存失败: ' + e.message);
+      }
+    }
+
+    async function runGemini() {
+      const btn = document.getElementById('btn-ai');
+      if (btn) { btn.disabled = true; btn.textContent = '识别中...'; }
+      try {
+        const res = await postAction({ action: 'gemini' });
+        STATE = res.data;
+        try { localStorage.setItem(DATA_KEY, JSON.stringify(STATE)); } catch (e) {}
+        render();
+        showToast('AI 已识别 ' + (res.classified || 0) + ' 笔');
+      } catch (e) {
+        showToast('AI 识别失败: ' + e.message);
+      } finally {
+        const b2 = document.getElementById('btn-ai');
+        if (b2) { b2.disabled = false; b2.textContent = 'AI 识别'; }
+      }
+    }
+
+    (function init() {
+      CFG = parseConfig();
+      if (!CFG) { showSetup(); return; }
+      try {
+        const cached = localStorage.getItem(DATA_KEY);
+        if (cached) { STATE = JSON.parse(cached); render(); }
+      } catch (e) {}
+      doRefresh(false);
+    })();
+  </script>
+</body>
+</html>
