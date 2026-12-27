@@ -562,7 +562,7 @@
   <div class="toast" id="toast"></div>
 
   <script>
-    const APP_VER = '20261227-v42';
+    const APP_VER = '20261227-v43';
     const CARD_MPD = {
       ld_uob_krisflyer_4064: '2.4 mpd',
       cdw_uob_ladys_5928: '4 mpd',
@@ -575,6 +575,7 @@
     const API_URL = 'https://script.google.com/macros/s/AKfycbwEth4P1bfqNP3zJ3JP7GIJObEg3cErVHsqiQShOOVXv4v0cxzSCRvSgjW_midIQnYrNw/exec';
     const SESS_KEY = 'my_finance_session_v4';
     const DATA_KEY = 'my_finance_cache_v4';
+    const CHAT_KEY = 'my_finance_chat_v1';
 
     let SESSION = null;
     let STATE = null;
@@ -583,6 +584,7 @@
     let MODAL_TX = null;
     const CHAT = {
       loaded: false,
+      syncedRemote: false,
       loading: false,
       sending: false,
       sendingDeep: false,
@@ -624,7 +626,12 @@
     function logout() {
       SESSION = null;
       STATE = null;
-      try { localStorage.removeItem(SESS_KEY); localStorage.removeItem(DATA_KEY); } catch (e) {}
+      CHAT.loaded = false;
+      CHAT.syncedRemote = false;
+      CHAT.messages = [];
+      CHAT.summary = null;
+      CHAT.stats = null;
+      try { localStorage.removeItem(SESS_KEY); localStorage.removeItem(DATA_KEY); localStorage.removeItem(CHAT_KEY); } catch (e) {}
       showLogin('');
     }
 
@@ -674,6 +681,7 @@
         } catch (e) {}
         render();
         showToast('登录成功');
+        loadChatHistory(false, true);
       } catch (e) {
         errEl.style.color = '#dc2626';
         errEl.textContent = '验证失败，请稍后重试';
@@ -740,6 +748,7 @@
           }
           const n = Number(data.synced_new) || 0;
           showToast(n > 0 ? ('已同步 ' + n + ' 笔新消费') : ('已是最新 · ' + (data.updated_at || '').slice(6)));
+          if (!CHAT.sending) loadChatHistory(false, true);
         }
       } catch (err) {
         if (!STATE) showLogin('无法连接服务，请重试');
@@ -1143,10 +1152,9 @@
       document.body.style.width = '100%';
       bg.classList.add('open');
       syncChatViewport();
-      if (!CHAT.loaded && !CHAT.loading) {
-        loadChatHistory(false);
-      } else {
-        renderChat(true);
+      renderChat(true);
+      if (!CHAT.syncedRemote && !CHAT.loading) {
+        loadChatHistory(false, CHAT.loaded);
       }
     }
 
@@ -1199,11 +1207,43 @@
     }
     window.addEventListener('resize', syncChatViewport);
 
-    async function loadChatHistory(loadOlder) {
-      if (CHAT.loading) return;
+    function hydrateChatCache() {
+      try {
+        const raw = localStorage.getItem(CHAT_KEY);
+        if (!raw) return;
+        const c = JSON.parse(raw);
+        if (c && Array.isArray(c.messages)) {
+          CHAT.messages = c.messages;
+          CHAT.has_more = Boolean(c.has_more);
+          CHAT.summary = c.summary || null;
+          CHAT.stats = c.stats || null;
+          CHAT.loaded = true;
+        }
+      } catch (e) {}
+    }
+
+    function saveChatCache() {
+      try {
+        const cleanMsgs = (CHAT.messages || []).filter(m => m && !m.failed).slice(-30);
+        localStorage.setItem(CHAT_KEY, JSON.stringify({
+          messages: cleanMsgs,
+          has_more: CHAT.has_more,
+          summary: CHAT.summary,
+          stats: CHAT.stats,
+        }));
+      } catch (e) {}
+    }
+
+    async function loadChatHistory(loadOlder, silent) {
+      if (!SESSION || CHAT.loading) return;
+      if (!loadOlder && CHAT.sending) return;
       CHAT.loading = true;
       CHAT.authErr = null;
-      renderChat(false);
+      const isOpen = () => {
+        const bg = document.getElementById('chat-bg');
+        return Boolean(bg && bg.classList.contains('open'));
+      };
+      if (!silent && isOpen()) renderChat(false);
       try {
         const beforeId = (loadOlder && CHAT.messages.length) ? CHAT.messages[0].id : '';
         const resp = await fetch(API_URL, {
@@ -1213,26 +1253,37 @@
           redirect: 'follow',
         });
         const res = await resp.json();
-        if (res.error === 'unauthorized') { logout(); showLogin('登录已过期，请重新登录'); return; }
+        if (res.error === 'unauthorized') {
+          if (!silent) { logout(); showLogin('登录已过期，请重新登录'); }
+          return;
+        }
         if (!res.ok) {
           if (res.need_drive_auth) {
             CHAT.authErr = res;
-          } else {
+          } else if (!silent) {
             showToast(res.error || '加载历史失败');
           }
           return;
         }
+        if (!loadOlder && CHAT.sending) return;
         const incoming = res.messages || [];
-        CHAT.messages = loadOlder ? incoming.concat(CHAT.messages) : incoming;
+        if (loadOlder) {
+          CHAT.messages = incoming.concat(CHAT.messages);
+        } else {
+          const failedLocal = (CHAT.messages || []).filter(m => m && m.failed);
+          CHAT.messages = incoming.concat(failedLocal);
+        }
         CHAT.has_more = Boolean(res.has_more);
         CHAT.summary = res.summary || null;
         CHAT.stats = res.stats || null;
         CHAT.loaded = true;
+        CHAT.syncedRemote = true;
+        saveChatCache();
       } catch (e) {
-        showToast('加载对话失败: ' + e.message);
+        if (!silent) showToast('加载对话失败: ' + e.message);
       } finally {
         CHAT.loading = false;
-        renderChat(!loadOlder);
+        if (isOpen()) renderChat(!loadOlder);
       }
     }
 
@@ -1432,6 +1483,8 @@
           showToast('当前 API Key 无联网搜索配额，已直接按实时额度回答');
         }
         CHAT.loaded = true;
+        CHAT.syncedRemote = true;
+        saveChatCache();
       } catch (e) {
         msgObj.failed = true;
         msgObj.errMsg = (e && e.name === 'AbortError') ? ('响应超时(' + Math.round(timeoutMs / 1000) + 's)') : '网络中断';
@@ -1456,6 +1509,7 @@
           act: msg.action,
         });
         msg.action.executed = true;
+        saveChatCache();
         if (res.data) {
           STATE = res.data;
           try { localStorage.setItem(DATA_KEY, JSON.stringify(STATE)); } catch (e) {}
@@ -1478,6 +1532,7 @@
         } else {
           CHAT.summary = res.summary || CHAT.summary;
           if (res.stats) CHAT.stats = res.stats;
+          saveChatCache();
           renderChat(false);
           showToast('已折叠 ' + (res.compressed_count || 0) + ' 条早期对话到摘要');
         }
@@ -1496,7 +1551,10 @@
         const cached = localStorage.getItem(DATA_KEY);
         if (cached) { STATE = JSON.parse(cached); render(); }
       } catch (e) {}
+      hydrateChatCache();
       doRefresh(false);
+      // 开启 APP 即后台异步预拉取 Drive 聊天记录，点击「问 AI」秒开零等待
+      loadChatHistory(false, true);
     })();
   </script>
 </body>
