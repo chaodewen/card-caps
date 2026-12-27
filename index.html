@@ -63,6 +63,13 @@
     .tag-owner { font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 5px; background: #f1f5f9; color: #475569; }
     .tag-owner.ld { background: #fdf2f8; color: #be185d; }
     .tag-stale { font-size: 11px; color: var(--amber); background: var(--amber-bg); padding: 1px 6px; border-radius: 5px; font-weight: 600; }
+    .tag-pending { font-size: 11px; color: #64748b; background: #e2e8f0; padding: 1px 6px; border-radius: 5px; font-weight: 600; }
+    .card.card-muted { background: #f8fafc; border: 1px dashed #cbd5e1; box-shadow: none; }
+    .card.card-muted .card-head { cursor: default; }
+    .card.card-muted .rank { background: #94a3b8; }
+    .card.card-muted .tag-owner { background: #e2e8f0; color: #64748b; }
+    .card.card-muted .card-name, .card.card-muted .b-label { color: #64748b; }
+    .card.card-muted .b-sub { color: #94a3b8; }
     .chev { font-size: 12px; color: var(--muted); margin-left: 4px; }
     .bucket { margin-top: 10px; }
     .bucket.threshold { padding-top: 8px; border-top: 1px dashed var(--line); }
@@ -368,11 +375,22 @@
       const root = document.getElementById('uncapped-root');
       if (!list.length) { root.innerHTML = ''; return; }
       const startNum = (STATE.cards || []).length + 1;
-      const items = list.map((u, i) =>
-        '<div style="display:flex;align-items:flex-start;gap:6px"><span class="rank" style="margin-top:1px">' + (startNum + i) + '</span>' +
-        '<div><span class="tag-owner ' + esc(u.owner) + '" style="margin-right:5px">' + (u.owner === 'ld' ? 'LD' : 'CDW') + '</span><strong>' + esc(u.card_name.replace(/^(CDW|LD)\s+/, '')) + '</strong>（' + esc(u.bucket_label) + '）：' + esc(u.usage_hint) + '</div></div>'
-      ).join('');
-      root.innerHTML = '<div class="uncapped">' + items + '<div class="sub">农行精粹白：仅境外返现 ≥3% 活动时启用</div></div>';
+      let html = '';
+      list.forEach((u, i) => {
+        const isPendingCard = (u.account_id === 'cdw_trust_freedom');
+        const shortName = u.card_name.replace(/^(CDW|LD)\s+/, '');
+        html += '<div class="card' + (isPendingCard ? ' card-muted' : '') + '">';
+        html += '<div class="card-head">';
+        html += '<div class="card-name"><span class="rank">' + (startNum + i) + '</span><span class="tag-owner ' + esc(u.owner) + '">' + (u.owner === 'ld' ? 'LD' : 'CDW') + '</span>' + esc(shortName) + '</div>';
+        html += '<div>' + (isPendingCard ? '<span class="tag-pending">待申请</span>' : '') + '</div></div>';
+        html += '<div class="bucket"><div class="b-row"><span class="b-label">' + esc(u.bucket_label) + '</span></div>';
+        html += '<div class="b-sub"><span>' + esc(u.usage_hint) + '</span></div></div>';
+        if (i === list.length - 1) {
+          html += '<div class="bucket threshold"><div class="b-sub"><span>农行精粹白：仅境外返现 ≥3% 活动时启用</span></div></div>';
+        }
+        html += '</div>';
+      });
+      root.innerHTML = html;
     }
 
     function renderMisused() {
