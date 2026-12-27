@@ -279,7 +279,141 @@
     .modal-bg.open { display: flex; }
     .modal { background: #fff; width: 100%; max-width: 480px; border-radius: 16px 16px 0 0; padding: 16px 16px 26px; }
     .modal h4 { margin: 0 0 6px; font-size: 15px; }
-    .toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: #0f172a; color: #fff; padding: 8px 14px; border-radius: 999px; font-size: 12.5px; display: none; z-index: 60; }
+    .toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: #0f172a; color: #fff; padding: 8px 14px; border-radius: 999px; font-size: 12.5px; display: none; z-index: 90; }
+    .ai-fab {
+      position: fixed;
+      right: max(16px, calc(50% - 224px));
+      bottom: calc(env(safe-area-inset-bottom, 0px) + 18px);
+      z-index: 40;
+      display: none;
+      align-items: center;
+      gap: 6px;
+      background: #2563eb;
+      color: #ffffff;
+      border: none;
+      border-radius: 999px;
+      padding: 10px 15px;
+      font-size: 13px;
+      font-weight: 700;
+      box-shadow: 0 6px 20px rgba(37,99,235,.34);
+      cursor: pointer;
+      transition: transform .12s ease, background .15s ease;
+    }
+    .ai-fab:active { transform: scale(.94); background: #1d4ed8; }
+    .chat-bg {
+      position: fixed;
+      inset: 0;
+      background: rgba(15,23,42,.45);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      z-index: 70;
+    }
+    .chat-bg.open { display: flex; }
+    .chat-sheet {
+      background: #f8fafc;
+      width: 100%;
+      max-width: 480px;
+      height: 84dvh;
+      max-height: 760px;
+      border-radius: 18px 18px 0 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 -6px 30px rgba(15,23,42,.18);
+    }
+    .chat-hd {
+      background: #ffffff;
+      border-bottom: 1px solid var(--line);
+      padding: 11px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .chat-hd-l { min-width: 0; }
+    .chat-title { font-size: 14.5px; font-weight: 800; color: var(--ink); display: flex; align-items: center; gap: 6px; }
+    .chat-sub { font-size: 11px; color: var(--muted); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .chat-hd-r { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .chat-mini-btn {
+      border: 1px solid var(--line);
+      background: #f8fafc;
+      color: #475569;
+      border-radius: 8px;
+      padding: 4px 8px;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .chat-mini-btn:disabled { opacity: .5; cursor: default; }
+    .chat-close { border: none; background: #f1f5f9; color: #334155; width: 28px; height: 28px; border-radius: 999px; font-size: 15px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+    .chat-body { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 10px; -webkit-overflow-scrolling: touch; }
+    .chat-more-btn { align-self: center; border: 1px solid #cbd5e1; background: #ffffff; color: #475569; border-radius: 999px; padding: 4px 12px; font-size: 11.5px; font-weight: 600; cursor: pointer; }
+    .chat-sum-box { background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 10px; padding: 7px 10px; font-size: 11.5px; color: #1e3a8a; }
+    .chat-sum-box summary { cursor: pointer; font-weight: 700; }
+    .chat-sum-txt { margin-top: 5px; white-space: pre-wrap; line-height: 1.45; color: #334155; }
+    .chat-empty { margin: auto 0; text-align: center; color: var(--muted); padding: 16px 8px; }
+    .chat-empty h4 { margin: 0 0 6px; color: var(--ink); font-size: 14px; }
+    .chat-empty p { margin: 0 0 12px; font-size: 12px; }
+    .chat-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+    .chat-chip { border: 1px solid #bfdbfe; background: #ffffff; color: #1d4ed8; border-radius: 999px; padding: 5px 11px; font-size: 12px; font-weight: 600; cursor: pointer; }
+    .chat-msg { display: flex; flex-direction: column; max-width: 88%; }
+    .chat-msg.user { align-self: flex-end; align-items: flex-end; }
+    .chat-msg.model { align-self: flex-start; align-items: flex-start; }
+    .chat-meta { font-size: 10px; color: #94a3b8; margin-bottom: 2px; padding: 0 4px; }
+    .chat-bub { padding: 9px 12px; border-radius: 14px; font-size: 13px; line-height: 1.5; word-break: break-word; }
+    .chat-msg.user .chat-bub { background: #2563eb; color: #ffffff; border-bottom-right-radius: 4px; white-space: pre-wrap; }
+    .chat-msg.model .chat-bub { background: #ffffff; color: var(--ink); border: 1px solid #e2e8f0; border-bottom-left-radius: 4px; box-shadow: 0 1px 2px rgba(15,23,42,.04); }
+    .chat-bub p { margin: 0 0 6px; }
+    .chat-bub p:last-child { margin-bottom: 0; }
+    .chat-bub ul { margin: 4px 0 6px; padding-left: 16px; }
+    .chat-bub li { margin: 2px 0; }
+    .chat-bub code { background: #f1f5f9; color: #0f172a; padding: 1px 4px; border-radius: 4px; font-size: 12px; }
+    .chat-srcs { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+    .chat-src { font-size: 10.5px; color: #1d4ed8; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 999px; padding: 1px 8px; text-decoration: none; max-width: 180px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .chat-act { margin-top: 7px; padding: 8px 10px; background: #fffbeb; border: 1px solid #fde68a; border-radius: 10px; font-size: 12px; color: #92400e; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .chat-act-btn { border: none; background: #d97706; color: #ffffff; border-radius: 8px; padding: 5px 10px; font-size: 11.5px; font-weight: 700; cursor: pointer; white-space: nowrap; flex-shrink: 0; }
+    .chat-act-btn.done { background: #059669; cursor: default; }
+    .chat-auth-box { background: #fffbeb; border: 1px solid #fde68a; border-radius: 12px; padding: 12px; font-size: 12.5px; color: #92400e; line-height: 1.5; }
+    .chat-auth-box a { color: #2563eb; font-weight: 700; }
+    .chat-foot {
+      background: #ffffff;
+      border-top: 1px solid var(--line);
+      padding: 8px 10px calc(env(safe-area-inset-bottom, 0px) + 10px);
+      display: flex;
+      align-items: flex-end;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .chat-in {
+      flex: 1;
+      border: 1px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 8px 11px;
+      font-size: 14px;
+      font-family: inherit;
+      line-height: 1.35;
+      resize: none;
+      max-height: 86px;
+      outline: none;
+      background: #f8fafc;
+    }
+    .chat-in:focus { border-color: #2563eb; background: #ffffff; }
+    .chat-send {
+      border: none;
+      background: #2563eb;
+      color: #ffffff;
+      border-radius: 11px;
+      padding: 9px 14px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .chat-send:disabled { opacity: .5; cursor: default; }
+    .wrap { padding-bottom: 68px; }
   </style>
 </head>
 <body>
@@ -369,10 +503,32 @@
       <label class="p-learn"><input type="checkbox" id="m-learn" checked> 记住该商户，以后自动归类</label>
     </div>
   </div>
+  <button class="ai-fab" id="ai-fab" onclick="openChat()">✦ 问 AI</button>
+
+  <div class="chat-bg" id="chat-bg" onclick="if(event.target===this)closeChat()">
+    <div class="chat-sheet">
+      <div class="chat-hd">
+        <div class="chat-hd-l">
+          <div class="chat-title">✦ AI 刷卡助手</div>
+          <div class="chat-sub" id="chat-sub">实时规则与额度 · 支持联网查 MCC</div>
+        </div>
+        <div class="chat-hd-r">
+          <button class="chat-mini-btn" id="btn-chat-compress" onclick="compressChatHistory()">压缩</button>
+          <button class="chat-close" onclick="closeChat()">×</button>
+        </div>
+      </div>
+      <div class="chat-body" id="chat-body"></div>
+      <div class="chat-foot">
+        <textarea class="chat-in" id="chat-in" rows="1" placeholder="问刷哪张卡、查某店 MCC 或查今天消费..." onkeydown="onChatKey(event)" oninput="autoGrowChat(this)"></textarea>
+        <button class="chat-send" id="btn-chat-send" onclick="sendChatMsg()">发送</button>
+      </div>
+    </div>
+  </div>
+
   <div class="toast" id="toast"></div>
 
   <script>
-    const APP_VER = '20261227-v32';
+    const APP_VER = '20261227-v33';
     const CARD_MPD = {
       ld_uob_krisflyer_4064: '2.4 mpd',
       cdw_uob_ladys_5928: '4 mpd',
@@ -391,6 +547,16 @@
     const OPEN_CARDS = {};
     let SHOW_ALL_MISUSED = false;
     let MODAL_TX = null;
+    const CHAT = {
+      loaded: false,
+      loading: false,
+      sending: false,
+      messages: [],
+      has_more: false,
+      summary: null,
+      stats: null,
+      authErr: null,
+    };
 
     function esc(s) {
       return String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -411,6 +577,8 @@
 
     function showLogin(errMsg) {
       document.getElementById('app-root').style.display = 'none';
+      const fab = document.getElementById('ai-fab');
+      if (fab) fab.style.display = 'none';
       document.getElementById('login-root').style.display = 'block';
       document.getElementById('login-err').textContent = errMsg || '';
       mountGoogleSignIn();
@@ -570,6 +738,8 @@
       if (!STATE) return;
       document.getElementById('login-root').style.display = 'none';
       document.getElementById('app-root').style.display = 'block';
+      const fab = document.getElementById('ai-fab');
+      if (fab) fab.style.display = 'inline-flex';
       document.getElementById('hdr-month').textContent = STATE.month || '';
       document.getElementById('hdr-updated').textContent = '更新 ' + (STATE.updated_at || '');
       renderCards();
@@ -811,6 +981,248 @@
         showToast('AI 已自动归类 ' + (res.classified || 0) + ' 笔');
       } catch (e) {
         showToast('AI 归类失败: ' + e.message);
+      }
+    }
+
+    function renderChatMd(txt) {
+      const safe = esc(txt || '');
+      const lines = safe.split('\n');
+      let out = '', inUl = false;
+      const fmtInline = s => s
+        .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+        .replace(/`([^`]+)`/g, '<code>$1</code>');
+      lines.forEach(line => {
+        const trimmed = line.trim();
+        if (/^[-*•]\s+/.test(trimmed)) {
+          if (!inUl) { out += '<ul>'; inUl = true; }
+          out += '<li>' + fmtInline(trimmed.replace(/^[-*•]\s+/, '')) + '</li>';
+        } else {
+          if (inUl) { out += '</ul>'; inUl = false; }
+          if (trimmed) out += '<p>' + fmtInline(trimmed) + '</p>';
+        }
+      });
+      if (inUl) out += '</ul>';
+      return out || '<p></p>';
+    }
+
+    function autoGrowChat(el) {
+      el.style.height = 'auto';
+      el.style.height = Math.min(86, el.scrollHeight) + 'px';
+    }
+
+    function onChatKey(e) {
+      if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+        e.preventDefault();
+        sendChatMsg();
+      }
+    }
+
+    function openChat() {
+      document.getElementById('chat-bg').classList.add('open');
+      if (!CHAT.loaded && !CHAT.loading) {
+        loadChatHistory(false);
+      } else {
+        renderChat(true);
+      }
+    }
+
+    function closeChat() {
+      document.getElementById('chat-bg').classList.remove('open');
+    }
+
+    async function loadChatHistory(loadOlder) {
+      if (CHAT.loading) return;
+      CHAT.loading = true;
+      CHAT.authErr = null;
+      renderChat(false);
+      try {
+        const beforeId = (loadOlder && CHAT.messages.length) ? CHAT.messages[0].id : '';
+        const resp = await fetch(API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ s: SESSION, action: 'chat_history', limit: 30, before_id: beforeId }),
+          redirect: 'follow',
+        });
+        const res = await resp.json();
+        if (res.error === 'unauthorized') { logout(); showLogin('登录已过期，请重新登录'); return; }
+        if (!res.ok) {
+          if (res.need_drive_auth) {
+            CHAT.authErr = res;
+          } else {
+            showToast(res.error || '加载历史失败');
+          }
+          return;
+        }
+        const incoming = res.messages || [];
+        CHAT.messages = loadOlder ? incoming.concat(CHAT.messages) : incoming;
+        CHAT.has_more = Boolean(res.has_more);
+        CHAT.summary = res.summary || null;
+        CHAT.stats = res.stats || null;
+        CHAT.loaded = true;
+      } catch (e) {
+        showToast('加载对话失败: ' + e.message);
+      } finally {
+        CHAT.loading = false;
+        renderChat(!loadOlder);
+      }
+    }
+
+    function renderChat(scrollBottom) {
+      const sub = document.getElementById('chat-sub');
+      if (CHAT.stats) {
+        const kb = Math.max(1, Math.round((CHAT.stats.active_bytes || 0) / 1024));
+        sub.textContent = '共 ' + (CHAT.stats.total_messages || 0) + ' 条 · Drive ' + (CHAT.stats.shard_count || 1) + ' 分片 (' + kb + 'KB/2MB)';
+      } else {
+        sub.textContent = '实时规则与额度 · 支持联网查 MCC';
+      }
+      const body = document.getElementById('chat-body');
+      let html = '';
+
+      if (CHAT.authErr) {
+        html += '<div class="chat-auth-box"><strong>需要首次授权 Google Drive 历史存储（仅 CDW 一次，不影响 LD 同步）</strong><br>请打开 <a href="' + esc(CHAT.authErr.auth_url) + '" target="_blank" rel="noopener">My Finance Chat Store</a>，顶部选 <code>initChatStore</code> 点「运行」完成 <code>drive.file</code> 授权后，再点下方重试。<div style="margin-top:8px"><button class="chat-mini-btn" onclick="loadChatHistory(false)">我已授权，重试</button></div></div>';
+        body.innerHTML = html;
+        return;
+      }
+
+      if (CHAT.loading && !CHAT.loaded) {
+        body.innerHTML = '<div class="chat-empty"><p>正在读取 Drive 历史记录...</p></div>';
+        return;
+      }
+
+      if (CHAT.has_more) {
+        html += '<button class="chat-more-btn" onclick="loadChatHistory(true)" ' + (CHAT.loading ? 'disabled' : '') + '>' + (CHAT.loading ? '加载中...' : '加载更早历史') + '</button>';
+      }
+      if (CHAT.summary && CHAT.summary.text) {
+        html += '<details class="chat-sum-box"><summary>早期历史摘要（已折叠 ' + (CHAT.summary.covered_count || 0) + ' 条 · ' + esc(CHAT.summary.updated_at || '') + '）</summary><div class="chat-sum-txt">' + esc(CHAT.summary.text) + '</div></details>';
+      }
+
+      if (!CHAT.messages.length && !CHAT.sending) {
+        html += '<div class="chat-empty"><h4>问任何刷卡或消费问题</h4><p>已自动载入实时规则与 6 张卡最新余额，支持联网查商户 MCC</p><div class="chat-chips">';
+        ['今天还剩哪些卡额度？', '去 Donki 买东西刷哪张？', '新币大额消费 S$1,500 怎么刷？'].forEach(q => {
+          html += '<button class="chat-chip" onclick="quickAsk(\'' + esc(q) + '\')">' + esc(q) + '</button>';
+        });
+        html += '</div></div>';
+      } else {
+        CHAT.messages.forEach((m, idx) => {
+          const role = m.role === 'model' ? 'model' : 'user';
+          const meta = (m.sender || (role === 'model' ? 'AI' : '我')) + (m.ts ? (' · ' + m.ts.slice(5)) : '');
+          html += '<div class="chat-msg ' + role + '"><div class="chat-meta">' + esc(meta) + '</div><div class="chat-bub">';
+          html += role === 'model' ? renderChatMd(m.text) : esc(m.text);
+          if (role === 'model' && Array.isArray(m.sources) && m.sources.length) {
+            html += '<div class="chat-srcs">';
+            m.sources.forEach(s => {
+              html += '<a class="chat-src" href="' + esc(s.uri) + '" target="_blank" rel="noopener">↗ ' + esc(s.title) + '</a>';
+            });
+            html += '</div>';
+          }
+          if (role === 'model' && m.action) {
+            const done = Boolean(m.action.executed);
+            html += '<div class="chat-act"><span>' + esc(m.action.summary || '修改交易分类') + '</span>';
+            html += '<button class="chat-act-btn ' + (done ? 'done' : '') + '" ' + (done ? 'disabled' : ('onclick="execChatAction(' + idx + ')"')) + '>' + (done ? '已执行 ✓' : '确认执行') + '</button></div>';
+          }
+          html += '</div></div>';
+        });
+      }
+
+      if (CHAT.sending) {
+        html += '<div class="chat-msg model"><div class="chat-meta">AI</div><div class="chat-bub" style="color:var(--muted)">思考中（必要时自动联网查 MCC）...</div></div>';
+      }
+
+      body.innerHTML = html;
+      if (scrollBottom) {
+        body.scrollTop = body.scrollHeight;
+      }
+    }
+
+    function quickAsk(txt) {
+      const inp = document.getElementById('chat-in');
+      inp.value = txt;
+      sendChatMsg();
+    }
+
+    async function sendChatMsg() {
+      if (CHAT.sending) return;
+      const inp = document.getElementById('chat-in');
+      const text = (inp.value || '').trim();
+      if (!text) return;
+      inp.value = '';
+      inp.style.height = 'auto';
+
+      const tempId = 'tmp_' + Date.now();
+      CHAT.messages.push({ id: tempId, ts: '', role: 'user', sender: '我', text: text });
+      CHAT.sending = true;
+      document.getElementById('btn-chat-send').disabled = true;
+      renderChat(true);
+
+      try {
+        const resp = await fetch(API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ s: SESSION, action: 'chat_send', message: text }),
+          redirect: 'follow',
+        });
+        const res = await resp.json();
+        if (res.error === 'unauthorized') { logout(); showLogin('登录已过期，请重新登录'); return; }
+        CHAT.messages = CHAT.messages.filter(m => m.id !== tempId);
+        if (!res.ok) {
+          if (res.need_drive_auth) CHAT.authErr = res;
+          else showToast(res.error || '发送失败');
+          return;
+        }
+        if (res.user_msg) CHAT.messages.push(res.user_msg);
+        if (res.ai_msg) CHAT.messages.push(res.ai_msg);
+        if (res.stats) CHAT.stats = res.stats;
+        CHAT.loaded = true;
+      } catch (e) {
+        CHAT.messages = CHAT.messages.filter(m => m.id !== tempId);
+        showToast('发送失败: ' + e.message);
+      } finally {
+        CHAT.sending = false;
+        document.getElementById('btn-chat-send').disabled = false;
+        renderChat(true);
+      }
+    }
+
+    async function execChatAction(msgIdx) {
+      const msg = CHAT.messages[msgIdx];
+      if (!msg || !msg.action || msg.action.executed) return;
+      showToast('执行中...');
+      try {
+        const res = await postAction({
+          action: 'chat_exec_action',
+          msg_id: msg.id,
+          act: msg.action,
+        });
+        msg.action.executed = true;
+        if (res.data) {
+          STATE = res.data;
+          try { localStorage.setItem(DATA_KEY, JSON.stringify(STATE)); } catch (e) {}
+          render();
+        }
+        renderChat(false);
+        showToast('已更新分类与额度');
+      } catch (e) {
+        showToast('执行失败: ' + e.message);
+      }
+    }
+
+    async function compressChatHistory() {
+      const btn = document.getElementById('btn-chat-compress');
+      if (btn) { btn.disabled = true; btn.textContent = '压缩中...'; }
+      try {
+        const res = await postAction({ action: 'chat_compress' });
+        if (res.skipped) {
+          showToast(res.message || '暂无需压缩');
+        } else {
+          CHAT.summary = res.summary || CHAT.summary;
+          if (res.stats) CHAT.stats = res.stats;
+          renderChat(false);
+          showToast('已折叠 ' + (res.compressed_count || 0) + ' 条早期对话到摘要');
+        }
+      } catch (e) {
+        showToast('压缩失败: ' + e.message);
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = '压缩'; }
       }
     }
 
