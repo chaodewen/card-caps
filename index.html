@@ -70,16 +70,17 @@
     .hint-list strong { color: #1e1b4b; font-weight: 700; }
     .card { background: var(--card); border-radius: 14px; padding: 13px 14px; margin-bottom: 10px; box-shadow: 0 1px 2px rgba(15,23,42,.05); border: 1px solid rgba(226,232,240,.85); }
     .card-head { display: flex; align-items: center; justify-content: space-between; cursor: pointer; user-select: none; }
-    .card-name { font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 6px; }
+    .card-name { font-size: 14.5px; font-weight: 700; display: flex; align-items: center; gap: 5px; min-width: 0; white-space: nowrap; }
     .rank { display: inline-flex; align-items: center; justify-content: center; width: 19px; height: 19px; border-radius: 999px; background: #0f172a; color: #fff; font-size: 11px; font-weight: 700; flex-shrink: 0; }
-    .tag-owner { font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 5px; background: #f1f5f9; color: #475569; }
+    .tag-owner { font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 5px; background: #f1f5f9; color: #475569; flex-shrink: 0; }
     .tag-owner.ld { background: #fdf2f8; color: #be185d; }
+    .tag-mpd { font-size: 10.5px; font-weight: 700; padding: 1px 5px; border-radius: 5px; background: var(--green-bg); color: var(--green); flex-shrink: 0; white-space: nowrap; }
     .tag-stale { font-size: 11px; color: var(--amber); background: var(--amber-bg); padding: 1px 6px; border-radius: 5px; font-weight: 600; }
-    .tag-pending { font-size: 11px; color: #64748b; background: #e2e8f0; padding: 1px 6px; border-radius: 5px; font-weight: 600; }
+    .tag-pending { font-size: 11px; color: #64748b; background: #e2e8f0; padding: 1px 6px; border-radius: 5px; font-weight: 600; white-space: nowrap; }
     .card.card-muted { background: #f8fafc; border: 1px dashed #cbd5e1; box-shadow: none; }
     .card.card-muted .card-head { cursor: default; }
     .card.card-muted .rank { background: #94a3b8; }
-    .card.card-muted .tag-owner { background: #e2e8f0; color: #64748b; }
+    .card.card-muted .tag-owner, .card.card-muted .tag-mpd { background: #e2e8f0; color: #64748b; }
     .card.card-muted .card-name, .card.card-muted .b-label { color: #64748b; }
     .card.card-muted .b-sub { color: #94a3b8; }
     .chev { font-size: 12px; color: var(--muted); margin-left: 4px; }
@@ -198,7 +199,15 @@
   <div class="toast" id="toast"></div>
 
   <script>
-    const APP_VER = '20261227-v8';
+    const APP_VER = '20261227-v9';
+    const CARD_MPD = {
+      ld_uob_krisflyer_4064: '3/2.4 mpd',
+      cdw_uob_ladys_5928: '4 mpd',
+      ld_uob_ladys_0456: '4 mpd',
+      ld_citi_rewards_3492: '4 mpd',
+      ld_uob_preferred_1345: '4 mpd',
+      cdw_trust_freedom: '1.3 mpd',
+    };
     const GOOGLE_CLIENT_ID = '774625864341-e06ujpjep32esrqh79icca5dlua4kdih.apps.googleusercontent.com';
     const API_URL = 'https://script.google.com/macros/s/AKfycbwEth4P1bfqNP3zJ3JP7GIJObEg3cErVHsqiQShOOVXv4v0cxzSCRvSgjW_midIQnYrNw/exec';
     const SESS_KEY = 'my_finance_session_v4';
@@ -402,8 +411,10 @@
       (STATE.cards || []).forEach((c, idx) => {
         const isOpen = Boolean(OPEN_CARDS[c.account_id]);
         const stale = c.is_stale ? '<span class="tag-stale">数据至 ' + esc((c.live_through || '').slice(5)) + '</span>' : '';
+        const mpd = c.mpd || CARD_MPD[c.account_id] || '';
+        const mpdTag = mpd ? '<span class="tag-mpd">' + esc(mpd) + '</span>' : '';
         html += '<div class="card"><div class="card-head" onclick="toggleCard(\'' + esc(c.account_id) + '\')">';
-        html += '<div class="card-name"><span class="rank">' + (idx + 1) + '</span><span class="tag-owner ' + esc(c.owner) + '">' + (c.owner === 'ld' ? 'LD' : 'CDW') + '</span>' + esc(c.card_name.replace(/^(CDW|LD)\s+/, '')) + '</div>';
+        html += '<div class="card-name"><span class="rank">' + (idx + 1) + '</span><span class="tag-owner ' + esc(c.owner) + '">' + (c.owner === 'ld' ? 'LD' : 'CDW') + '</span>' + esc(c.card_name.replace(/^(CDW|LD)\s+/, '')) + mpdTag + '</div>';
         html += '<div>' + stale + '<span class="chev">' + (isOpen ? '▴' : '▾') + '</span></div></div>';
         (c.buckets || []).forEach(b => {
           if (b.is_threshold && b.remaining_sgd <= 0) {
@@ -415,8 +426,9 @@
           else if (b.remaining_sgd <= 0) { cls = 'over'; remText = '超额 S$' + fmt(Math.abs(b.remaining_sgd)); }
           else if (b.pct >= 80) { cls = 'warn'; remText = '余 S$' + fmt(b.remaining_sgd); }
           else { cls = 'ok'; remText = '余 S$' + fmt(b.remaining_sgd); }
+          const cycTag = b.cycle_label ? '<span class="b-cycle">' + esc(b.cycle_label) + '</span>' : '';
           html += '<div class="bucket ' + (b.is_threshold ? 'threshold' : '') + '">';
-          html += '<div class="b-row"><div><span class="b-label">' + esc(b.bucket_label) + '</span><span class="b-cycle">' + esc(b.cycle_label) + '</span></div><div class="b-rem ' + cls + '">' + remText + '</div></div>';
+          html += '<div class="b-row"><div><span class="b-label">' + esc(b.bucket_label) + '</span>' + cycTag + '</div><div class="b-rem ' + cls + '">' + remText + '</div></div>';
           html += '<div class="b-sub"><span>' + esc(b.usage_hint) + '</span><span style="white-space:nowrap">S$' + fmt(b.used_sgd) + ' / ' + fmt(b.cap_sgd) + '</span></div>';
           html += '<div class="bar"><div class="bar-fill ' + cls + '" style="width:' + b.pct + '%"></div></div></div>';
         });
@@ -446,9 +458,11 @@
       list.forEach((u, i) => {
         const isPendingCard = (u.account_id === 'cdw_trust_freedom');
         const shortName = u.card_name.replace(/^(CDW|LD)\s+/, '');
+        const mpd = u.mpd || CARD_MPD[u.account_id] || '';
+        const mpdTag = mpd ? '<span class="tag-mpd">' + esc(mpd) + '</span>' : '';
         html += '<div class="card' + (isPendingCard ? ' card-muted' : '') + '">';
         html += '<div class="card-head">';
-        html += '<div class="card-name"><span class="rank">' + (startNum + i) + '</span><span class="tag-owner ' + esc(u.owner) + '">' + (u.owner === 'ld' ? 'LD' : 'CDW') + '</span>' + esc(shortName) + '</div>';
+        html += '<div class="card-name"><span class="rank">' + (startNum + i) + '</span><span class="tag-owner ' + esc(u.owner) + '">' + (u.owner === 'ld' ? 'LD' : 'CDW') + '</span>' + esc(shortName) + mpdTag + '</div>';
         html += '<div>' + (isPendingCard ? '<span class="tag-pending">待申请</span>' : '') + '</div></div>';
         html += '<div class="bucket"><div class="b-row"><span class="b-label">' + esc(u.bucket_label) + '</span></div>';
         html += '<div class="b-sub"><span>' + esc(u.usage_hint) + '</span></div></div>';
