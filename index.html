@@ -442,6 +442,23 @@
     .chat-retry-btn { border: 1px solid #fecaca; background: #fef2f2; color: #dc2626; border-radius: 999px; padding: 3px 9px; font-size: 11px; font-weight: 600; cursor: pointer; }
     .chat-del-btn { border: none; background: transparent; color: #94a3b8; font-size: 12px; cursor: pointer; padding: 2px 4px; }
     .chat-msg.model .chat-bub { background: #ffffff; color: var(--ink); border: 1px solid #e2e8f0; border-bottom-left-radius: 4px; box-shadow: 0 1px 2px rgba(15,23,42,.04); }
+    .chat-thinking { display: inline-flex; align-items: center; gap: 7px; color: #475569; font-size: 12.5px; font-weight: 500; }
+    .chat-thinking.is-deep { color: #6d28d9; }
+    .chat-spark { display: inline-block; font-size: 13px; color: #2563eb; animation: chatPulse 1.4s ease-in-out infinite; }
+    .chat-thinking.is-deep .chat-spark { color: #7c3aed; }
+    .chat-dots { display: inline-flex; align-items: center; gap: 3px; height: 14px; }
+    .chat-dots i { display: block; width: 5px; height: 5px; border-radius: 999px; background: currentColor; opacity: .35; animation: chatDot 1.2s ease-in-out infinite; }
+    .chat-dots i:nth-child(2) { animation-delay: .18s; }
+    .chat-dots i:nth-child(3) { animation-delay: .36s; }
+    .chat-sec { font-size: 11px; color: #94a3b8; font-variant-numeric: tabular-nums; margin-left: 2px; }
+    @keyframes chatDot {
+      0%, 80%, 100% { transform: translateY(0) scale(.85); opacity: .3; }
+      40% { transform: translateY(-3.5px) scale(1.1); opacity: 1; }
+    }
+    @keyframes chatPulse {
+      0%, 100% { transform: scale(1) rotate(0deg); opacity: .75; }
+      50% { transform: scale(1.22) rotate(18deg); opacity: 1; }
+    }
     .chat-bub p { margin: 0 0 6px; }
     .chat-bub p:last-child { margin-bottom: 0; }
     .chat-bub ul { margin: 4px 0 6px; padding-left: 16px; }
@@ -605,7 +622,7 @@
           <div class="chat-sub" id="chat-sub">实时规则与额度 · 支持联网查 MCC</div>
         </div>
         <div class="chat-hd-r">
-          <button class="chat-mini-btn" id="btn-chat-deep" onclick="toggleChatDeep()" title="切到 Gemini 4 Helium 深度思考">深度</button>
+          <button class="chat-mini-btn" id="btn-chat-deep" onclick="toggleChatDeep()" title="切到 Gemini 4 Neon 深度思考">深度</button>
           <button class="chat-mini-btn" id="btn-chat-web" onclick="toggleChatWeb()" title="查陌生商户 MCC 时开启">联网</button>
           <button class="chat-close" onclick="closeChat()">×</button>
         </div>
@@ -621,7 +638,7 @@
   <div class="toast" id="toast"></div>
 
   <script>
-    const APP_VER = '20261229-v47';
+    const APP_VER = '20261229-v48';
     const CARD_MPD = {
       ld_uob_krisflyer_4064: '2.4 mpd',
       cdw_uob_ladys_5928: '4 mpd',
@@ -647,6 +664,8 @@
       loading: false,
       sending: false,
       sendingDeep: false,
+      sendingStartMs: 0,
+      sendingTick: null,
       webSearch: false,
       deepThink: false,
       messages: [],
@@ -1393,7 +1412,7 @@
           const role = m.role === 'model' ? 'model' : 'user';
           const meta = (m.sender || (role === 'model' ? 'AI' : '我')) + (m.ts ? (' · ' + m.ts.slice(5)) : '');
           const deepBadge = (role === 'model' && m.deep)
-            ? '<span class="chat-model-tag">深度 · ' + esc(String(m.model || '4-helium').replace(/^gemini-/i, '')) + '</span>'
+            ? '<span class="chat-model-tag">深度 · ' + esc(String(m.model || '4-neon').replace(/^gemini-/i, '')) + '</span>'
             : '';
           html += '<div class="chat-msg ' + role + (m.failed ? ' failed' : '') + '"><div class="chat-meta">' + esc(meta) + deepBadge + '</div><div class="chat-bub">';
           html += role === 'model' ? renderChatMd(m.text) : esc(m.text);
@@ -1418,10 +1437,11 @@
       }
 
       if (CHAT.sending) {
+        const elapsed = CHAT.sendingStartMs ? Math.max(0, Math.floor((Date.now() - CHAT.sendingStartMs) / 1000)) : 0;
         const waitTxt = CHAT.sendingDeep
-          ? '深度思考中（Gemini 4）...'
-          : (CHAT.webSearch ? '联网查询并思考中...' : '思考中...');
-        html += '<div class="chat-msg model"><div class="chat-meta">AI</div><div class="chat-bub" style="color:var(--muted)">' + waitTxt + '</div></div>';
+          ? 'Neon 深度思考中'
+          : (CHAT.webSearch ? '联网查询并思考中' : '思考中');
+        html += '<div class="chat-msg model"><div class="chat-meta">AI</div><div class="chat-bub"><span class="chat-thinking' + (CHAT.sendingDeep ? ' is-deep' : '') + '"><span class="chat-spark">✦</span><span>' + waitTxt + '</span><span class="chat-dots"><i></i><i></i><i></i></span><span class="chat-sec" id="chat-elapsed-sec">' + (elapsed > 0 ? (elapsed + 's') : '') + '</span></span></div></div>';
       }
 
       body.innerHTML = html;
@@ -1431,7 +1451,7 @@
     }
 
     function isDeepPrompt(txt) {
-      return /仔细思考|深度思考|认真思考|仔细想|认真想|慢慢想|深入分析|深度分析|详细分析|仔细算|认真算|仔细对比|用\s*4(?:\b|-)|hydrogen|helium/i.test(String(txt || ''));
+      return /仔细思考|深度思考|认真思考|仔细想|认真想|慢慢想|深入分析|深度分析|详细分析|仔细算|认真算|仔细对比|用\s*4(?:\b|-)|neon|hydrogen|helium/i.test(String(txt || ''));
     }
 
     function toggleChatDeep() {
@@ -1441,7 +1461,7 @@
         btn.classList.toggle('deep-on', CHAT.deepThink);
         btn.textContent = CHAT.deepThink ? '深度:开' : '深度';
       }
-      showToast(CHAT.deepThink ? '已切到深度思考（Helium Medium）' : '已切回默认模式（Helium Low）');
+      showToast(CHAT.deepThink ? '已切到深度思考（Gemini 4 Neon）' : '已切回极速模式（3.5 Flash-Lite）');
     }
 
     function toggleChatWeb() {
@@ -1497,9 +1517,18 @@
       if (!text) return;
 
       const useDeep = CHAT.deepThink || isDeepPrompt(text);
-      const timeoutMs = useDeep ? 90000 : 22000;
+      const timeoutMs = useDeep ? 180000 : 60000;
       CHAT.sending = true;
       CHAT.sendingDeep = useDeep;
+      CHAT.sendingStartMs = Date.now();
+      if (CHAT.sendingTick) clearInterval(CHAT.sendingTick);
+      CHAT.sendingTick = setInterval(() => {
+        const el = document.getElementById('chat-elapsed-sec');
+        if (el && CHAT.sendingStartMs) {
+          const sec = Math.floor((Date.now() - CHAT.sendingStartMs) / 1000);
+          if (sec > 0) el.textContent = sec + 's';
+        }
+      }, 1000);
       document.getElementById('btn-chat-send').disabled = true;
       renderChat(true);
 
@@ -1555,8 +1584,10 @@
         showToast(msgObj.errMsg + '，消息已保留可点重试');
       } finally {
         if (timer) clearTimeout(timer);
+        if (CHAT.sendingTick) { clearInterval(CHAT.sendingTick); CHAT.sendingTick = null; }
         CHAT.sending = false;
         CHAT.sendingDeep = false;
+        CHAT.sendingStartMs = 0;
         document.getElementById('btn-chat-send').disabled = false;
         renderChat(true);
       }
