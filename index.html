@@ -145,13 +145,13 @@
       border-left: 1.5px solid #ffffff;
     }
     .card { background: var(--card); border-radius: 14px; padding: 13px 14px; margin-bottom: 10px; box-shadow: 0 1px 2px rgba(15,23,42,.05); border: 1px solid rgba(226,232,240,.85); }
-    .card-head { display: flex; align-items: center; justify-content: space-between; user-select: none; }
+    .card-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; user-select: none; }
     .card-name { font-size: 14.5px; font-weight: 700; display: flex; align-items: center; gap: 5px; min-width: 0; white-space: nowrap; }
     .rank { display: inline-flex; align-items: center; justify-content: center; width: 19px; height: 19px; border-radius: 999px; background: #0f172a; color: #fff; font-size: 11px; font-weight: 700; flex-shrink: 0; }
     .tag-owner { font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 5px; background: #f1f5f9; color: #475569; flex-shrink: 0; }
     .tag-owner.ld { background: #fdf2f8; color: #be185d; }
     .tag-mpd { font-size: 10.5px; font-weight: 700; padding: 1px 5px; border-radius: 5px; background: var(--green-bg); color: var(--green); flex-shrink: 0; white-space: nowrap; }
-    .tag-stale { font-size: 11px; color: var(--amber); background: var(--amber-bg); padding: 1px 6px; border-radius: 5px; font-weight: 600; }
+    .tag-stale { font-size: 10.5px; color: var(--amber); background: var(--amber-bg); padding: 1px 6px; border-radius: 5px; font-weight: 600; white-space: nowrap; flex-shrink: 0; }
     .tag-pending { font-size: 11px; color: #64748b; background: #e2e8f0; padding: 1px 6px; border-radius: 5px; font-weight: 600; white-space: nowrap; }
     .card.card-muted { background: #f8fafc; border: 1px dashed #cbd5e1; box-shadow: none; }
     .card.card-muted .card-head { cursor: default; }
@@ -621,7 +621,7 @@
   <div class="toast" id="toast"></div>
 
   <script>
-    const APP_VER = '20261229-v46';
+    const APP_VER = '20261229-v47';
     const CARD_MPD = {
       ld_uob_krisflyer_4064: '2.4 mpd',
       cdw_uob_ladys_5928: '4 mpd',
@@ -909,7 +909,7 @@
       let html = '';
       (STATE.cards || []).forEach((c, idx) => {
         const isOpen = Boolean(OPEN_CARDS[c.account_id]);
-        const stale = c.is_stale ? '<span class="tag-stale">数据至 ' + esc((c.live_through || '').slice(5)) + '</span>' : '';
+        const stale = c.is_stale ? '<span class="tag-stale">待同步</span>' : '';
         const mpd = c.mpd || CARD_MPD[c.account_id] || '';
         const mpdTag = mpd ? '<span class="tag-mpd">' + esc(mpd) + '</span>' : '';
         const cappedBuckets = (c.buckets || []).filter(b => !b.is_threshold && !b.is_uncapped && Number(b.cap_sgd) > 0);
@@ -917,7 +917,7 @@
         const overCardTag = allOver ? '<span class="tag-over-card">本期已满</span>' : '';
         html += '<div class="card' + (allOver ? ' card-muted' : '') + '"><div class="card-head">';
         html += '<div class="card-name"><span class="rank">' + (idx + 1) + '</span><span class="tag-owner ' + esc(c.owner) + '">' + (c.owner === 'ld' ? 'LD' : 'CDW') + '</span>' + esc(c.card_name.replace(/^(CDW|LD)\s+/, '')) + mpdTag + '</div>';
-        html += '<div>' + overCardTag + stale + '</div></div>';
+        html += '<div style="display:flex;align-items:center;gap:4px;flex-shrink:0">' + overCardTag + stale + '</div></div>';
         (c.buckets || []).forEach(b => {
           if (b.is_uncapped) {
             const usedTag = b.used_sgd > 0 ? '<span class="b-amt">本月 S$' + fmt(b.used_sgd) + '</span>' : '';
