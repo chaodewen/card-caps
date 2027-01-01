@@ -339,7 +339,7 @@
     .modal-bg.open { display: flex; }
     .modal { background: #fff; width: 100%; max-width: 480px; border-radius: 16px 16px 0 0; padding: 16px 16px 26px; }
     .modal h4 { margin: 0 0 6px; font-size: 15px; }
-    .toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: #0f172a; color: #fff; padding: 8px 14px; border-radius: 999px; font-size: 12.5px; display: none; z-index: 90; }
+    .toast { position: fixed; top: calc(env(safe-area-inset-top, 0px) + 14px); left: 50%; transform: translateX(-50%); background: rgba(15, 23, 42, 0.92); color: #fff; padding: 8px 15px; border-radius: 999px; font-size: 12.5px; font-weight: 600; display: none; z-index: 95; white-space: nowrap; max-width: 90vw; overflow: hidden; text-overflow: ellipsis; box-shadow: 0 6px 20px rgba(15, 23, 42, 0.22); pointer-events: none; }
     .ai-fab {
       position: fixed;
       right: max(16px, calc(50% - 224px));
@@ -489,9 +489,11 @@
       font-family: inherit;
       line-height: 1.35;
       resize: none;
-      max-height: 86px;
+      min-height: 38px;
+      max-height: 110px;
       outline: none;
       background: #f8fafc;
+      box-sizing: border-box;
     }
     .chat-in:focus { border-color: #2563eb; background: #ffffff; }
     .chat-send {
@@ -807,7 +809,7 @@
   <div class="toast" id="toast"></div>
 
   <script>
-    const APP_VER = '20270101-v50';
+    const APP_VER = '20270101-v51';
     const CARD_MPD = {
       ld_uob_krisflyer_4064: '2.4 mpd',
       cdw_uob_ladys_5928: '4 mpd',
@@ -1342,8 +1344,11 @@
     }
 
     function autoGrowChat(el) {
+      if (!el) return;
       el.style.height = 'auto';
-      el.style.height = Math.min(86, el.scrollHeight) + 'px';
+      if (el.scrollHeight > 0) {
+        el.style.height = Math.max(38, Math.min(110, el.scrollHeight)) + 'px';
+      }
     }
 
     function onChatKey(e) {
@@ -1882,6 +1887,8 @@
       updateVoiceUI();
       const ac = typeof AbortController !== 'undefined' ? new AbortController() : null;
       const timer = ac ? setTimeout(() => ac.abort(), 28000) : null;
+      let transcribedTxt = '';
+      let toastMsg = '';
       try {
         const b64 = await blobToBase64(blob);
         const fetchOpts = {
@@ -1900,28 +1907,37 @@
         const res = await resp.json();
         if (res.error === 'unauthorized') { logout(); showLogin('登录已过期，请重新登录'); return; }
         if (!res.ok) {
-          showToast(res.error || '语音转文字失败');
+          toastMsg = res.error || '语音转文字失败';
           return;
         }
-        const txt = String(res.text || '').trim();
-        if (!txt) {
-          showToast('未识别到清晰语音，请靠近麦克风重试');
+        transcribedTxt = String(res.text || '').trim();
+        if (!transcribedTxt) {
+          toastMsg = '未识别到清晰语音，请靠近麦克风重试';
           return;
         }
-        const inp = document.getElementById('chat-in');
-        if (inp) {
-          const prev = (inp.value || '').trim();
-          inp.value = prev ? (prev + ' ' + txt) : txt;
-          autoGrowChat(inp);
-          inp.focus();
-        }
-        showToast('已转文字，确认无误点发送');
+        toastMsg = '已转文字，确认无误点发送';
       } catch (e) {
-        showToast((e && e.name === 'AbortError') ? '语音转文字超时，请重试' : '网络异常，语音转文字失败');
+        toastMsg = (e && e.name === 'AbortError') ? '语音转文字超时，请重试' : '网络异常，语音转文字失败';
       } finally {
         if (timer) clearTimeout(timer);
         VOICE.transcribing = false;
         updateVoiceUI();
+        if (transcribedTxt) {
+          const inp = document.getElementById('chat-in');
+          if (inp) {
+            const prev = (inp.value || '').trim();
+            inp.value = prev ? (prev + ' ' + transcribedTxt) : transcribedTxt;
+            requestAnimationFrame(() => {
+              autoGrowChat(inp);
+              syncChatViewport();
+              const body = document.getElementById('chat-body');
+              if (body) body.scrollTop = body.scrollHeight;
+            });
+          }
+        } else {
+          requestAnimationFrame(() => syncChatViewport());
+        }
+        if (toastMsg) showToast(toastMsg);
       }
     }
 
