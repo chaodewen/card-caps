@@ -809,7 +809,7 @@
   <div class="toast" id="toast"></div>
 
   <script>
-    const APP_VER = '20270101-v51';
+    const APP_VER = '20270103-v52';
     const CARD_MPD = {
       ld_uob_krisflyer_4064: '2.4 mpd',
       cdw_uob_ladys_5928: '4 mpd',
@@ -1184,12 +1184,13 @@
     function renderMisused() {
       const list = STATE.misused || [];
       const root = document.getElementById('misused-root');
+      const winLabel = STATE.misused_window ? ' · ' + esc(STATE.misused_window) : '';
       if (!list.length) {
-        root.innerHTML = '<div class="uncapped" style="margin-top:10px;border-color:#a7f3d0;background:#ecfdf5;color:#065f46">当月暂无可优化记录</div>';
+        root.innerHTML = '<div class="uncapped" style="margin-top:10px;border-color:#a7f3d0;background:#ecfdf5;color:#065f46">近 1 个月暂无可优化记录' + winLabel + '</div>';
         return;
       }
       const shown = SHOW_ALL_MISUSED ? list : list.slice(0, 5);
-      let html = '<div class="misused-box"><div class="misused-head"><div class="misused-title">当月可优化记录（' + list.length + ' 笔）</div><div class="misused-sub">涉及 S$' + fmt(STATE.misused_total_sgd) + '</div></div>';
+      let html = '<div class="misused-box"><div class="misused-head"><div class="misused-title">近 1 个月刷错 / 超额（' + list.length + ' 笔）<span style="font-weight:500;font-size:11px;color:#991b1b">' + winLabel + '</span></div><div class="misused-sub">涉及 S$' + fmt(STATE.misused_total_sgd) + '</div></div>';
       shown.forEach(m => {
         const shortCard = m.card_name.replace(/^(CDW|LD)\s+/, '');
         const mDate = (m.date || '').slice(5) + (m.time ? ' ' + m.time : '');
