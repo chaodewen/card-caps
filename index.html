@@ -323,6 +323,11 @@
     .m-why { font-size: 11.5px; color: #991b1b; margin-top: 2px; }
     .m-fix { font-size: 11.5px; color: #059669; margin-top: 1px; font-weight: 600; }
     .m-more { width: 100%; margin-top: 6px; padding: 6px; border: 1px dashed #fca5a5; background: #fef2f2; color: #b91c1c; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer; }
+    .m-minor-toggle { width: 100%; margin-top: 8px; padding: 6px 8px; border: 1px dashed #cbd5e1; background: #f8fafc; color: #64748b; border-radius: 8px; font-size: 11.5px; font-weight: 600; cursor: pointer; text-align: center; }
+    .m-row.minor { border-top-color: #f1f5f9; color: #64748b; }
+    .m-row.minor .m-top { font-weight: 500; color: #475569; }
+    .m-row.minor .m-why { color: #64748b; }
+    .m-row.minor .m-fix { color: #64748b; font-weight: 500; }
     .foot-note { margin-top: 10px; text-align: center; font-size: 11.5px; color: var(--muted); display: flex; align-items: center; justify-content: center; gap: 10px; }
     .foot-link { background: none; border: none; color: var(--blue); font-size: 11.5px; font-weight: 600; cursor: pointer; padding: 0; }
     .login-card { background: #fff; border-radius: 20px; padding: 30px 22px; margin-top: 48px; text-align: center; box-shadow: 0 4px 20px rgba(15,23,42,.06); border: 1px solid var(--line); }
@@ -809,7 +814,7 @@
   <div class="toast" id="toast"></div>
 
   <script>
-    const APP_VER = '20270103-v52';
+    const APP_VER = '20270103-v53';
     const CARD_MPD = {
       ld_uob_krisflyer_4064: '2.4 mpd',
       cdw_uob_ladys_5928: '4 mpd',
@@ -828,6 +833,7 @@
     let STATE = null;
     const OPEN_CARDS = {};
     let SHOW_ALL_MISUSED = false;
+    let SHOW_MINOR_MISUSED = false;
     let MODAL_TX = null;
     const CHAT = {
       loaded: false,
@@ -1185,21 +1191,48 @@
       const list = STATE.misused || [];
       const root = document.getElementById('misused-root');
       const winLabel = STATE.misused_window ? ' · ' + esc(STATE.misused_window) : '';
-      if (!list.length) {
-        root.innerHTML = '<div class="uncapped" style="margin-top:10px;border-color:#a7f3d0;background:#ecfdf5;color:#065f46">近 1 个月暂无可优化记录' + winLabel + '</div>';
-        return;
-      }
-      const shown = SHOW_ALL_MISUSED ? list : list.slice(0, 5);
-      let html = '<div class="misused-box"><div class="misused-head"><div class="misused-title">近 1 个月刷错 / 超额（' + list.length + ' 笔）<span style="font-weight:500;font-size:11px;color:#991b1b">' + winLabel + '</span></div><div class="misused-sub">涉及 S$' + fmt(STATE.misused_total_sgd) + '</div></div>';
-      shown.forEach(m => {
+      const minTh = Number(STATE.misused_major_threshold) || 30;
+      const majors = list.filter(m => !m.is_minor);
+      const minors = list.filter(m => m.is_minor);
+      const majorTotal = STATE.misused_major_total_sgd !== undefined
+        ? STATE.misused_major_total_sgd
+        : majors.reduce((s, x) => s + (x.overflow_sgd || x.amount_sgd || 0), 0);
+      const minorTotal = STATE.misused_minor_total_sgd !== undefined
+        ? STATE.misused_minor_total_sgd
+        : minors.reduce((s, x) => s + (x.overflow_sgd || x.amount_sgd || 0), 0);
+
+      const renderRow = (m, isMinor) => {
         const shortCard = m.card_name.replace(/^(CDW|LD)\s+/, '');
         const mDate = (m.date || '').slice(5) + (m.time ? ' ' + m.time : '');
-        html += '<div class="m-row"><div class="m-top"><span>' + esc(mDate) + ' · ' + esc(m.merchant) + '</span><span>S$' + fmt(m.amount_sgd) + '</span></div>';
-        html += '<div class="m-why">' + (m.owner === 'ld' ? 'LD' : 'CDW') + ' ' + esc(shortCard) + ' · ' + esc(m.reason) + '</div>';
-        html += '<div class="m-fix">→ ' + esc(m.suggest) + '</div></div>';
-      });
-      if (list.length > 5) {
-        html += '<button class="m-more" onclick="SHOW_ALL_MISUSED=!SHOW_ALL_MISUSED;renderMisused()">' + (SHOW_ALL_MISUSED ? '收起' : '展开全部 ' + list.length + ' 笔') + '</button>';
+        return '<div class="m-row' + (isMinor ? ' minor' : '') + '"><div class="m-top"><span>' + esc(mDate) + ' · ' + esc(m.merchant) + '</span><span>S$' + fmt(m.amount_sgd) + '</span></div>'
+          + '<div class="m-why">' + (m.owner === 'ld' ? 'LD' : 'CDW') + ' ' + esc(shortCard) + ' · ' + esc(m.reason) + '</div>'
+          + '<div class="m-fix">→ ' + esc(m.suggest) + '</div></div>';
+      };
+
+      if (!list.length) {
+        root.innerHTML = '<div class="uncapped" style="margin-top:10px;border-color:#a7f3d0;background:#ecfdf5;color:#065f46">近 1 个月暂无刷错或超额记录' + winLabel + '</div>';
+        return;
+      }
+
+      let html = '';
+      if (!majors.length) {
+        html = '<div class="uncapped" style="margin-top:10px;border-color:#a7f3d0;background:#ecfdf5;color:#065f46"><div><strong>近 1 个月无大额刷错（≥ S$' + minTh + '）</strong><span style="font-size:11px;opacity:.85">' + winLabel + '</span></div>';
+      } else {
+        const shownMaj = SHOW_ALL_MISUSED ? majors : majors.slice(0, 5);
+        html = '<div class="misused-box"><div class="misused-head"><div class="misused-title">近 1 个月大额刷错 / 超额（' + majors.length + ' 笔）<span style="font-weight:500;font-size:11px;color:#991b1b">' + winLabel + '</span></div><div class="misused-sub">涉及 S$' + fmt(majorTotal) + '</div></div>';
+        shownMaj.forEach(m => { html += renderRow(m, false); });
+        if (majors.length > 5) {
+          html += '<button class="m-more" onclick="SHOW_ALL_MISUSED=!SHOW_ALL_MISUSED;renderMisused()">' + (SHOW_ALL_MISUSED ? '收起大额列表' : '展开全部 ' + majors.length + ' 笔大额') + '</button>';
+        }
+      }
+
+      if (minors.length > 0) {
+        html += '<button class="m-minor-toggle" onclick="SHOW_MINOR_MISUSED=!SHOW_MINOR_MISUSED;renderMisused()">'
+          + (SHOW_MINOR_MISUSED ? '收起小额弱提示' : '另有 ' + minors.length + ' 笔小额弱提示（< S$' + minTh + '，共 S$' + fmt(minorTotal) + '）· 点击查看')
+          + '</button>';
+        if (SHOW_MINOR_MISUSED) {
+          minors.forEach(m => { html += renderRow(m, true); });
+        }
       }
       html += '</div>';
       root.innerHTML = html;
